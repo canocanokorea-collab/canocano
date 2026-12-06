@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useCart } from '@/context/CartContext';
+import { ProductDelivery } from '@/types';
 import {
   Upload,
   Sparkles,
@@ -145,6 +146,14 @@ const SUB_GEM_POSITIONS = [
   { id: 'gem_7', label: '8번 보석 (좌상단)', top: '55.5%', left: '33%' },
 ];
 
+const CUSTOM_PREVIEW_DELIVERY: ProductDelivery = {
+  type: '무료배송',
+  fee: 0,
+  freeThreshold: 0,
+  method: '일반택배',
+  leadTimeText: '약 1주일',
+};
+
 export default function CustomPreviewPage() {
   const router = useRouter();
   const { addToCart } = useCart();
@@ -254,11 +263,7 @@ export default function CustomPreviewPage() {
         { name: '중앙 보석', values: [REAL_GEMSTONES.find((g) => g.id === centerGem)?.name || '루비'] },
         { name: '커스텀 조합', values: [getCustomSummary()] },
       ],
-      delivery: {
-        type: '무료배송',
-        fee: 0,
-        freeThreshold: 0,
-      },
+      delivery: CUSTOM_PREVIEW_DELIVERY,
       detailHtml: '<p>1:1 맞춤 커스텀 제작 펜던트 목걸이</p>',
       createdAt: new Date().toISOString(),
     };
@@ -825,7 +830,7 @@ export default function CustomPreviewPage() {
                 <div className="flex items-start space-x-2 text-[11px] text-[#27397d]/80 leading-relaxed">
                   <Sparkles size={14} className="shrink-0 mt-0.5 text-[#27397d]" />
                   <span>
-                    주문 후 제작 상품 (제작 기간 약 1주일 소요, 완제품 발송)
+                    주문 후 제작 상품 (제작 기간 {CUSTOM_PREVIEW_DELIVERY.leadTimeText} 소요, 완제품 발송)
                   </span>
                 </div>
               </div>

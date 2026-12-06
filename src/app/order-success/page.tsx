@@ -21,6 +21,24 @@ function OrderSuccessContent() {
   const [orderData, setOrderData] = useState<any>(null);
   const hasProcessedRef = React.useRef(false);
 
+  // 주문 상품의 제작기간·배송방법 안내 (상품 데이터 기반, 없으면 기존 기본 문구)
+  const orderItems: any[] = Array.isArray(orderData?.items) ? orderData.items : [];
+  const orderLeadTimes: string[] = Array.from(
+    new Set(
+      orderItems
+        .map((item) => (typeof item?.leadTimeText === 'string' ? item.leadTimeText.trim() : ''))
+        .filter((text) => text.length > 0)
+    )
+  );
+  const orderLeadTimeText = orderLeadTimes.length > 0 ? orderLeadTimes.join(' / ') : '약 1주일';
+  const orderDeliveryMethods: string[] = Array.from(
+    new Set(
+      orderItems
+        .map((item) => (typeof item?.deliveryMethod === 'string' ? item.deliveryMethod.trim() : ''))
+        .filter((text) => text.length > 0)
+    )
+  );
+
   useEffect(() => {
     if (hasProcessedRef.current) return;
     hasProcessedRef.current = true;
@@ -211,9 +229,14 @@ function OrderSuccessContent() {
         <div className="p-4 bg-blue-50/40 rounded-lg text-xs text-[#27397d] space-y-1 border border-blue-100">
           <p className="font-bold text-[#27397d]">• 제작 및 배송 안내</p>
           <p className="text-[#27397d]/80 leading-relaxed">
-            카노카노는 정성껏 완제품으로 제작하여 발송해 드립니다 (제작 기간 약 1주일 소요).
-            배송 시작 시 안내 문자가 발송됩니다.
+            카노카노는 정성껏 완제품으로 제작하여 발송해 드립니다 (제작 기간{' '}
+            {orderLeadTimeText} 소요). 배송 시작 시 안내 문자가 발송됩니다.
           </p>
+          {orderDeliveryMethods.length > 0 && (
+            <p className="text-[#27397d]/70">
+              배송 방법: {orderDeliveryMethods.join(' / ')}
+            </p>
+          )}
         </div>
       </div>
 

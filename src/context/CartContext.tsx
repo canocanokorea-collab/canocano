@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CartItem, Product } from '@/types';
+import { CartTotals, cartTotals, unitPriceOf } from '@/lib/pricing';
 
 interface CartContextType {
   cart: CartItem[];
@@ -13,6 +14,8 @@ interface CartContextType {
   totalProductPrice: number;
   deliveryFee: number;
   finalPrice: number;
+  /** 배송비 상세(택배 그룹 / 직접배송 그룹) 포함 계산 결과 */
+  totals: CartTotals;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -47,6 +50,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [cart, isLoaded]);
 
   const addToCart = (product: Product, selectedOptions: Record<string, string>, quantity = 1) => {
+    // 옵션 추가금을 반영한 1개 단가
+    const unitPrice = unitPriceOf(product, selectedOptions);
+    const addQuantity = Math.max(1, quantity);
+
     setCart((prev) => {
       // Check if identical item already exists
       const existingIndex = prev.findIndex(
@@ -57,7 +64,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       if (existingIndex > -1) {
         const next = [...prev];
-        next[existingIndex].quantity += quantity;
+        next[existingIndex] = {
+          ...next[existingIndex],
+          product,
+          // 담는 시점의 최신 상품가·옵션 추가금으로 단가를 갱신한다.
+          unitPrice,
+          quantity: next[existingIndex].quantity + addQuantity,
+        };
         return next;
       } else {
         return [
@@ -66,8 +79,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             productId: product.id,
             product,
             selectedOptions,
-            quantity,
-            unitPrice: product.price,
+            quantity: addQuantity,
+            unitPrice,
           },
         ];
       }
@@ -94,13 +107,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setCart([]);
   };
 
-  const totalItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const totalProductPrice = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  
-  // 조건부 무료배송: 총 결제 50,000원 이상 시 무료 (단 상품별 무료배송이면 0원)
-  const isFreeDelivery = totalProductPrice >= 50000 || cart.every((it) => it.product.delivery?.type === '무료');
-  const deliveryFee = totalProductPrice === 0 ? 0 : isFreeDelivery ? 0 : 3500;
-  const finalPrice = totalProductPrice + deliveryFee;
+  const totals = cartTotals(cart);
+  const {
+    totalItemCount,
+    totalProductPrice,
+    deliveryFee,
+    finalPrice,
+  } = totals;
 
   return (
     <CartContext.Provider
@@ -114,6 +127,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         totalProductPrice,
         deliveryFee,
         finalPrice,
+        totals,
       }}
     >
       {children}

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import { DEFAULT_LEAD_TIME_TEXT, deliveryMethodLabel, leadTimeOf } from '@/lib/pricing';
 import * as PortOne from '@portone/browser-sdk/v2';
 import DaumPostcode from 'react-daum-postcode';
 import {
@@ -25,7 +26,7 @@ const PORTONE_CHANNEL_KEY =
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, totalProductPrice, deliveryFee, finalPrice, clearCart } = useCart();
+  const { cart, totalProductPrice, deliveryFee, finalPrice, clearCart, totals } = useCart();
 
   const [form, setForm] = useState({
     customerName: '',
@@ -132,6 +133,9 @@ export default function CheckoutPage() {
           options: c.selectedOptions,
           quantity: c.quantity,
           price: c.unitPrice,
+          // 주문완료 페이지에서 상품 데이터 기준 제작기간·배송방법을 안내하기 위해 함께 저장
+          deliveryMethod: deliveryMethodLabel(c.product),
+          leadTimeText: leadTimeOf(c.product, DEFAULT_LEAD_TIME_TEXT),
         })),
         totalAmount: finalPrice,
         deliveryFee,
@@ -546,6 +550,16 @@ export default function CheckoutPage() {
                 {deliveryFee === 0 ? '무료' : `+ ₩ ${deliveryFee.toLocaleString()}`}
               </span>
             </div>
+            {totals.hasDirectItems && deliveryFee > 0 && (
+              <p className="text-[11px] text-[#27397d]/70 leading-relaxed">
+                {totals.hasCourierItems &&
+                  (totals.courierDeliveryFee === 0
+                    ? '택배 상품은 무료배송, '
+                    : `택배 상품 배송비 ₩ ${totals.courierDeliveryFee.toLocaleString()}, `)}
+                {totals.hasDirectItems &&
+                  `직접배송 ${totals.directItemCount}대 대당 배송비 ₩ ${totals.directDeliveryFee.toLocaleString()}`}
+              </p>
+            )}
             <div className="flex justify-between text-base font-extrabold text-[#27397d] pt-3 border-t border-brand-border">
               <span>총 결제 예정 금액</span>
               <span className="font-mono text-xl text-[#27397d]">

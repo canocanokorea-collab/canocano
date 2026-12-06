@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useProducts } from '@/lib/useProducts';
-import { Product } from '@/types';
+import { Product, ProductDelivery, DeliveryMethod } from '@/types';
 import { getRealAnalytics, RealAnalyticsData } from '@/components/VisitorTracker';
 import {
   Lock,
@@ -113,6 +113,8 @@ export default function AdminPage() {
   // Products State (Real-Time Cloudflare KV Sync)
   const { products: productsList, updateProduct, deleteProduct } = useProducts();
   const [editingProductDetail, setEditingProductDetail] = useState<Product | null>(null);
+  // 옵션값 입력 중 원문 문자열 보관 (쉼표 입력이 사라지는 문제 방지)
+  const [optionValueDrafts, setOptionValueDrafts] = useState<string[]>([]);
 
   // Helper to calculate next available product numeric ID
   const getNextProductId = () => {
@@ -121,6 +123,116 @@ export default function AdminPage() {
       .filter((n) => !isNaN(n));
     const maxId = numericIds.length > 0 ? Math.max(...numericIds) : 0;
     return (maxId + 1).toString();
+  };
+
+  // 상품 편집 모달을 새로 열 때마다 옵션값 입력 draft를 현재 값으로 초기화
+  useEffect(() => {
+    if (!editingProductDetail) {
+      setOptionValueDrafts([]);
+      return;
+    }
+    setOptionValueDrafts(
+      (editingProductDetail.options || []).map((opt) => (opt.values || []).join(', '))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingProductDetail?.id]);
+
+  /** 옵션값 입력: 화면에는 입력 원문(draft)을 그대로 보여주고, 저장값은 쉼표 파싱해 즉시 반영 */
+  const handleOptionValuesInput = (optIdx: number, raw: string) => {
+    setOptionValueDrafts((prev) => {
+      const next = [...prev];
+      next[optIdx] = raw;
+      return next;
+    });
+
+    const parsed = raw
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean);
+
+    setEditingProductDetail((prev) => {
+      if (!prev) return prev;
+      const options = [...(prev.options || [])];
+      const opt = options[optIdx];
+      if (!opt) return prev;
+
+      // 값이 바뀌어 사라진 옵션값의 추가금은 제거
+      const prevPrices = opt.valuePrices || {};
+      const nextPrices: Record<string, number> = {};
+      parsed.forEach((value) => {
+        const price = prevPrices[value];
+        if (typeof price === 'number' && !isNaN(price)) nextPrices[value] = price;
+      });
+
+      options[optIdx] = {
+        ...opt,
+        values: parsed,
+        valuePrices: Object.keys(nextPrices).length > 0 ? nextPrices : undefined,
+      };
+      return { ...prev, options };
+    });
+  };
+
+  /** 입력창 blur 시 draft를 '쉼표+공백' 정규화된 문자열로 정리 */
+  const normalizeOptionValuesDraft = (optIdx: number) => {
+    const opt = (editingProductDetail?.options || [])[optIdx];
+    if (!opt) return;
+    setOptionValueDrafts((prev) => {
+      const next = [...prev];
+      next[optIdx] = (opt.values || []).join(', ');
+      return next;
+    });
+  };
+
+  const handleAddOption = () => {
+    setEditingProductDetail((prev) =>
+      prev ? { ...prev, options: [...(prev.options || []), { name: '옵션명', values: [] }] } : prev
+    );
+    setOptionValueDrafts((prev) => [...prev, '']);
+  };
+
+  const handleRemoveOption = (optIdx: number) => {
+    setEditingProductDetail((prev) =>
+      prev
+        ? { ...prev, options: (prev.options || []).filter((_, idx) => idx !== optIdx) }
+        : prev
+    );
+    setOptionValueDrafts((prev) => prev.filter((_, idx) => idx !== optIdx));
+  };
+
+  /** 옵션값별 추가금 입력 (0 또는 빈값이면 추가금 없음) */
+  const setOptionValuePrice = (optIdx: number, value: string, raw: string) => {
+    setEditingProductDetail((prev) => {
+      if (!prev) return prev;
+      const options = [...(prev.options || [])];
+      const opt = options[optIdx];
+      if (!opt) return prev;
+
+      const prices: Record<string, number> = { ...(opt.valuePrices || {}) };
+      const amount = parseInt(raw.replace(/[^0-9-]/g, ''), 10);
+
+      if (!raw.trim() || isNaN(amount) || amount === 0) {
+        delete prices[value];
+      } else {
+        prices[value] = amount;
+      }
+
+      options[optIdx] = {
+        ...opt,
+        valuePrices: Object.keys(prices).length > 0 ? prices : undefined,
+      };
+      return { ...prev, options };
+    });
+  };
+
+  /** 배송 정보 일부 필드만 갱신 (기존 method·leadTimeText 보존) */
+  const updateDeliveryField = (patch: Partial<ProductDelivery>) => {
+    setEditingProductDetail((prev) => {
+      if (!prev) return prev;
+      const base: ProductDelivery =
+        prev.delivery || { type: '일반택배', fee: 0, freeThreshold: 50000 };
+      return { ...prev, delivery: { ...base, ...patch } };
+    });
   };
 
   // Inquiries State (100% Real)
@@ -1732,6 +1844,19 @@ export default function AdminPage() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
+
+                // 옵션값이 비어 있는 옵션은 저장하지 않는다 (드롭다운이 빈 상품 방지)
+                const emptyOption = (editingProductDetail.options || []).find(
+                  (opt) => !opt.values || opt.values.filter(Boolean).length === 0
+                );
+                if (emptyOption) {
+                  showToast(
+                    `⚠️ '${emptyOption.name || '옵션'}' 옵션에 옵션값을 1개 이상 입력해 주세요.`,
+                    'error'
+                  );
+                  return;
+                }
+
                 showToast('⏳ 변경사항을 서버에 저장 중...', 'info');
                 const ok = await updateProduct(editingProductDetail.id, editingProductDetail);
                 if (ok) {
@@ -2018,43 +2143,87 @@ export default function AdminPage() {
               </div>
 
               {/* 3. Delivery info */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-stone-50 rounded-xl border border-gray-200">
-                <div className="space-y-1">
-                  <label className="font-bold text-gray-700">기본 배송비 (원)</label>
-                  <input
-                    type="number"
-                    value={editingProductDetail.delivery?.fee || 0}
-                    onChange={(e) =>
-                      setEditingProductDetail({
-                        ...editingProductDetail,
-                        delivery: {
-                          type: editingProductDetail.delivery?.type || '택배배송',
-                          fee: parseInt(e.target.value || '0', 10),
-                          freeThreshold: editingProductDetail.delivery?.freeThreshold || 50000,
-                        },
-                      })
-                    }
-                    className="w-full p-2 bg-white border border-gray-300 rounded-lg font-mono text-xs"
-                  />
+              <div className="p-3 bg-stone-50 rounded-xl border border-gray-200 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">배송 방법</label>
+                    <select
+                      value={editingProductDetail.delivery?.method || '일반택배'}
+                      onChange={(e) =>
+                        updateDeliveryField({ method: e.target.value as DeliveryMethod })
+                      }
+                      className="w-full p-2 bg-white border border-gray-300 rounded-lg text-xs font-bold"
+                    >
+                      <option value="일반택배">일반택배 (택배 합배송)</option>
+                      <option value="화물택배">화물택배 (택배 합배송)</option>
+                      <option value="직접배송">직접배송 (대형 가구 · 대당 배송비)</option>
+                    </select>
+                    <p className="text-[10px] text-gray-500 leading-relaxed">
+                      택배 = 장바구니 택배 상품끼리 합배송(배송비 1회). 직접배송 = 1대당 배송비가
+                      각각 붙고 무료배송이 없습니다.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">기본 배송비 (원)</label>
+                    <input
+                      type="number"
+                      value={editingProductDetail.delivery?.fee || ''}
+                      placeholder="0"
+                      onChange={(e) =>
+                        updateDeliveryField({
+                          fee: parseInt(e.target.value || '0', 10) || 0,
+                        })
+                      }
+                      className="w-full p-2 bg-white border border-gray-300 rounded-lg font-mono text-xs"
+                    />
+                    <p className="text-[10px] text-gray-500">
+                      직접배송이면 1대당 배송비입니다. (예: 오벌 캣타워 40,000원)
+                    </p>
+                  </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-bold text-gray-700">무료배송 기준 금액 (원)</label>
-                  <input
-                    type="number"
-                    value={editingProductDetail.delivery?.freeThreshold || 50000}
-                    onChange={(e) =>
-                      setEditingProductDetail({
-                        ...editingProductDetail,
-                        delivery: {
-                          type: editingProductDetail.delivery?.type || '택배배송',
-                          fee: editingProductDetail.delivery?.fee || 0,
-                          freeThreshold: parseInt(e.target.value || '0', 10),
-                        },
-                      })
-                    }
-                    className="w-full p-2 bg-white border border-gray-300 rounded-lg font-mono text-xs"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">무료배송 기준 금액 (원)</label>
+                    <input
+                      type="number"
+                      value={
+                        typeof editingProductDetail.delivery?.freeThreshold === 'number' &&
+                        editingProductDetail.delivery.freeThreshold > 0
+                          ? editingProductDetail.delivery.freeThreshold
+                          : ''
+                      }
+                      placeholder="0 = 기준 없음"
+                      onChange={(e) =>
+                        updateDeliveryField({
+                          freeThreshold: parseInt(e.target.value || '0', 10) || 0,
+                        })
+                      }
+                      className="w-full p-2 bg-white border border-gray-300 rounded-lg font-mono text-xs"
+                    />
+                    <p className="text-[10px] text-gray-500 leading-relaxed">
+                      비워두거나 0이면 &apos;00원 이상 무료배송&apos; 문구를 표시하지 않습니다.
+                      (직접배송 상품은 비워두세요) 택배 상품은 기본 50,000원 기준이 적용됩니다.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">
+                      제작·배송 기간 안내 문구
+                    </label>
+                    <input
+                      type="text"
+                      value={editingProductDetail.delivery?.leadTimeText || ''}
+                      placeholder="예: 약 4~5주 (제작 3주 + 배송 1~2주)"
+                      onChange={(e) => updateDeliveryField({ leadTimeText: e.target.value })}
+                      className="w-full p-2 bg-white border border-gray-300 rounded-lg text-xs"
+                    />
+                    <p className="text-[10px] text-gray-500 leading-relaxed">
+                      비워두면 기본 문구(상세 상단 &apos;약 1주일&apos;, 하단 &apos;약 2~3일&apos;)가
+                      표시됩니다.
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -2064,13 +2233,7 @@ export default function AdminPage() {
                   <label className="font-bold text-[#27397d]">구매 옵션 목록</label>
                   <button
                     type="button"
-                    onClick={() => {
-                      const currentOpts = editingProductDetail.options || [];
-                      setEditingProductDetail({
-                        ...editingProductDetail,
-                        options: [...currentOpts, { name: '옵션명', values: ['옵션1', '옵션2'] }],
-                      });
-                    }}
+                    onClick={handleAddOption}
                     className="text-[11px] font-bold text-blue-600 hover:underline"
                   >
                     + 새 옵션 추가
@@ -2078,54 +2241,96 @@ export default function AdminPage() {
                 </div>
 
                 {editingProductDetail.options && editingProductDetail.options.length > 0 ? (
-                  <div className="space-y-2">
-                    {editingProductDetail.options.map((opt, optIdx) => (
-                      <div key={optIdx} className="p-2.5 bg-white rounded-lg border border-gray-200 space-y-2">
-                        <div className="flex items-center space-x-2">
-                          <input
-                            type="text"
-                            value={opt.name}
-                            placeholder="옵션명 (예: 종류, 색상)"
-                            onChange={(e) => {
-                              const newOpts = [...(editingProductDetail.options || [])];
-                              newOpts[optIdx].name = e.target.value;
-                              setEditingProductDetail({ ...editingProductDetail, options: newOpts });
-                            }}
-                            className="p-1.5 border border-gray-300 rounded text-xs font-bold w-1/3"
-                          />
-                          <input
-                            type="text"
-                            value={opt.values.join(', ')}
-                            placeholder="옵션값들 (쉼표로 구분: 예: 화이트, 핑크)"
-                            onChange={(e) => {
-                              const newOpts = [...(editingProductDetail.options || [])];
-                              newOpts[optIdx].values = e.target.value
-                                .split(',')
-                                .map((v) => v.trim())
-                                .filter(Boolean);
-                              setEditingProductDetail({ ...editingProductDetail, options: newOpts });
-                            }}
-                            className="p-1.5 border border-gray-300 rounded text-xs flex-1"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const newOpts = (editingProductDetail.options || []).filter(
-                                (_, idx) => idx !== optIdx
-                              );
-                              setEditingProductDetail({ ...editingProductDetail, options: newOpts });
-                            }}
-                            className="text-red-500 font-bold px-2 py-1 hover:bg-red-50 rounded"
-                          >
-                            삭제
-                          </button>
+                  <div className="space-y-3">
+                    {editingProductDetail.options.map((opt, optIdx) => {
+                      const valueList = (opt.values || []).filter(Boolean);
+                      const draftValue =
+                        optionValueDrafts[optIdx] !== undefined
+                          ? optionValueDrafts[optIdx]
+                          : (opt.values || []).join(', ');
+
+                      return (
+                        <div
+                          key={optIdx}
+                          className="p-2.5 bg-white rounded-lg border border-gray-200 space-y-2"
+                        >
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="text"
+                              value={opt.name}
+                              placeholder="옵션명 (예: 종류, 색상)"
+                              onChange={(e) => {
+                                const newOpts = [...(editingProductDetail.options || [])];
+                                newOpts[optIdx] = { ...newOpts[optIdx], name: e.target.value };
+                                setEditingProductDetail({ ...editingProductDetail, options: newOpts });
+                              }}
+                              className="p-1.5 border border-gray-300 rounded text-xs font-bold w-1/3"
+                            />
+                            <input
+                              type="text"
+                              value={draftValue}
+                              placeholder="옵션값들 (쉼표로 구분: 예: 화이트, 핑크, 블랙 (+100,000원))"
+                              onChange={(e) => handleOptionValuesInput(optIdx, e.target.value)}
+                              onBlur={() => normalizeOptionValuesDraft(optIdx)}
+                              className="p-1.5 border border-gray-300 rounded text-xs flex-1"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveOption(optIdx)}
+                              className="text-red-500 font-bold px-2 py-1 hover:bg-red-50 rounded"
+                            >
+                              삭제
+                            </button>
+                          </div>
+
+                          {valueList.length > 0 && (
+                            <div className="space-y-1.5 pt-2 border-t border-gray-100">
+                              <p className="text-[10px] font-bold text-gray-500">
+                                옵션값별 추가금 (원) — 비우거나 0이면 추가금 없음
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {valueList.map((val) => {
+                                  const price = opt.valuePrices ? opt.valuePrices[val] : undefined;
+                                  return (
+                                    <div
+                                      key={val}
+                                      className="flex items-center space-x-1.5 bg-stone-50 border border-gray-200 rounded-lg px-2 py-1"
+                                    >
+                                      <span
+                                        className="text-[11px] font-medium text-gray-700 max-w-[130px] truncate"
+                                        title={val}
+                                      >
+                                        {val}
+                                      </span>
+                                      <input
+                                        type="number"
+                                        value={typeof price === 'number' && price !== 0 ? price : ''}
+                                        placeholder="0"
+                                        onChange={(e) =>
+                                          setOptionValuePrice(optIdx, val, e.target.value)
+                                        }
+                                        className="w-20 p-1 bg-white border border-gray-300 rounded text-[11px] font-mono text-right"
+                                      />
+                                      <span className="text-[10px] text-gray-400">원</span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-[11px] text-gray-400">등록된 옵션이 없습니다. (단일 상품)</p>
                 )}
+
+                <p className="text-[10px] text-gray-500 leading-relaxed">
+                  옵션값은 쉼표(,)로 구분해 입력하세요. 입력 중에는 쉼표가 사라지지 않고, 입력을
+                  마치거나 저장할 때 정리됩니다. 추가금은 상세 드롭다운에 &apos;브라운 (+50,000원)&apos;
+                  처럼 표시됩니다.
+                </p>
               </div>
 
               {/* 5. Description Text */}

@@ -1,6 +1,25 @@
 export interface ProductOption {
   name: string;
   values: string[];
+  /**
+   * 옵션값별 추가금 (예: { '브라운': 50000 })
+   * - 기존 KV 저장 데이터에는 이 필드가 없을 수 있으므로 optional 로 둔다(하위호환).
+   * - 값이 없는 옵션값은 추가금 0원으로 계산한다.
+   */
+  valuePrices?: Record<string, number>;
+}
+
+/** 배송 방법 그룹: 직접배송만 별도 그룹, 나머지는 택배 합배송 그룹 */
+export type DeliveryMethod = '일반택배' | '직접배송' | '화물택배';
+
+export interface ProductDelivery {
+  type: string;
+  fee: number;
+  freeThreshold: number;
+  /** 배송 방법 (미지정 시 '일반택배' 로 계산) */
+  method?: DeliveryMethod;
+  /** 제작·배송 기간 안내 문구 (미지정 시 기본 문구 사용) */
+  leadTimeText?: string;
 }
 
 export interface Product {
@@ -15,11 +34,7 @@ export interface Product {
   mainImage: string;
   detailImages: string[];
   options: ProductOption[];
-  delivery: {
-    type: string;
-    fee: number;
-    freeThreshold: number;
-  };
+  delivery: ProductDelivery;
   description?: string;
   detailBodyImages?: string[];
   detailNoticeText?: string;

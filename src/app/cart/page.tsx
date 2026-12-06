@@ -16,7 +16,20 @@ export default function CartPage() {
     totalProductPrice,
     deliveryFee,
     finalPrice,
+    totals,
   } = useCart();
+
+  // 배송비 안내용 (택배 그룹 합배송 / 직접배송 대당 배송비)
+  const {
+    hasCourierItems,
+    hasDirectItems,
+    courierGroupTotal,
+    courierDeliveryFee,
+    courierFreeThreshold,
+    directDeliveryFee,
+    directItemCount,
+    remainingForFreeCourier,
+  } = totals;
 
   if (cart.length === 0) {
     return (
@@ -158,11 +171,29 @@ export default function CartPage() {
                 )}
               </span>
             </div>
-            {totalProductPrice < 50000 && deliveryFee > 0 && (
+            {remainingForFreeCourier > 0 && (
               <p className="text-[11px] text-[#27397d] bg-blue-50/50 p-2 rounded flex items-center space-x-1 border border-blue-100">
                 <Truck size={12} className="text-[#27397d]" />
                 <span>
-                  ₩ {(50000 - totalProductPrice).toLocaleString()}원 더 담으시면 무료배송!
+                  택배 상품 ₩ {remainingForFreeCourier.toLocaleString()}원 더 담으시면 무료배송!
+                </span>
+              </p>
+            )}
+            {hasDirectItems && directDeliveryFee > 0 && (
+              <p className="text-[11px] text-[#27397d] bg-stone-50 p-2 rounded flex items-center space-x-1 border border-brand-border">
+                <Truck size={12} className="text-[#27397d]" />
+                <span>
+                  직접배송 상품 {directItemCount}대에 대당 배송비 ₩{' '}
+                  {directDeliveryFee.toLocaleString()}원이 적용되었습니다.
+                </span>
+              </p>
+            )}
+            {hasCourierItems && hasDirectItems && courierDeliveryFee === 0 && (
+              <p className="text-[11px] text-[#27397d] bg-blue-50/50 p-2 rounded flex items-center space-x-1 border border-blue-100">
+                <Truck size={12} className="text-[#27397d]" />
+                <span>
+                  택배 상품 ₩ {courierGroupTotal.toLocaleString()}원은 무료배송 기준(₩{' '}
+                  {courierFreeThreshold.toLocaleString()}원)을 넘어 배송비가 무료입니다.
                 </span>
               </p>
             )}

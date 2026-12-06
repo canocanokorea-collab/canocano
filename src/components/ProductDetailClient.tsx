@@ -8,6 +8,15 @@ import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useProducts } from '@/lib/useProducts';
 import {
+  DEFAULT_SHIPPING_LEAD_TIME_TEXT,
+  deliveryFeeText,
+  deliveryMethodLabel,
+  leadTimeOf,
+  optionExtra,
+  optionPriceLabel,
+  unitPriceOf,
+} from '@/lib/pricing';
+import {
   ShoppingBag,
   ArrowRight,
   Check,
@@ -91,6 +100,11 @@ export default function ProductDetailClient({ product: initialProduct }: Product
       [optionName]: value,
     }));
   };
+
+  // 선택 옵션 추가금을 반영한 1개 단가·총 상품 금액
+  const selectedExtra = optionExtra(product, selectedOptions);
+  const unitPrice = unitPriceOf(product, selectedOptions);
+  const lineTotalPrice = unitPrice * quantity;
 
   // 각인 옵션 선택 여부 감지
   const isEngravingSelected = Object.entries(selectedOptions).some(
@@ -206,12 +220,14 @@ export default function ProductDetailClient({ product: initialProduct }: Product
             <div className="flex items-center space-x-2">
               <Truck size={15} className="text-[#27397d] shrink-0" />
               <span className="font-medium text-[#27397d]">
-                배송비: {product.delivery.fee === 0 ? '무료배송' : `${product.delivery.fee.toLocaleString()}원 (${product.delivery.freeThreshold.toLocaleString()}원 이상 무료배송)`}
+                배송비: {deliveryFeeText(product)}
               </span>
             </div>
             <div className="flex items-center space-x-2">
               <Sparkles size={15} className="text-amber-500 shrink-0" />
-              <span className="text-[#27397d]">주문 후 제작 상품 (제작 기간 약 1주일 소요, 완제품 발송)</span>
+              <span className="text-[#27397d]">
+                주문 후 제작 상품 (제작 기간 {leadTimeOf(product)} 소요, 완제품 발송)
+              </span>
             </div>
           </div>
 
@@ -232,6 +248,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
                     {opt.values.map((val) => (
                       <option key={val} value={val}>
                         {val}
+                        {optionPriceLabel(opt.valuePrices?.[val] ?? 0)}
                       </option>
                     ))}
                   </select>
@@ -300,9 +317,15 @@ export default function ProductDetailClient({ product: initialProduct }: Product
               <div className="flex justify-between items-baseline pt-2">
                 <span className="text-xs font-bold text-[#27397d] uppercase">총 상품 금액</span>
                 <span className="font-mono text-xl font-extrabold text-[#27397d]">
-                  ₩ {(product.price * quantity).toLocaleString()}
+                  ₩ {lineTotalPrice.toLocaleString()}
                 </span>
               </div>
+              {selectedExtra !== 0 && (
+                <p className="text-[11px] text-[#27397d]/70 text-right">
+                  기본가 ₩ {product.price.toLocaleString()} + 옵션 추가금 ₩{' '}
+                  {selectedExtra.toLocaleString()} (1개 기준 ₩ {unitPrice.toLocaleString()})
+                </p>
+              )}
 
               {/* Active Buy & Cart Buttons */}
               <div className="space-y-2.5 pt-2">
@@ -425,17 +448,16 @@ export default function ProductDetailClient({ product: initialProduct }: Product
             </h3>
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-[#27397d]/80">
               <li>
-                <strong>배송 방법:</strong> 일반택배
+                <strong>배송 방법:</strong> {deliveryMethodLabel(product)}
               </li>
               <li>
                 <strong>배송 비용:</strong>{' '}
-                {product.delivery.fee === 0
-                  ? '무료배송'
-                  : `기본 ${product.delivery.fee.toLocaleString()}원 (${product.delivery.freeThreshold.toLocaleString()}원 이상 구매 시 무료)`}{' '}
+                {deliveryFeeText(product)}{' '}
                 (제주/도서산간 지역 추가 운임 발생 가능)
               </li>
               <li>
-                <strong>제작 및 배송 기간:</strong> 주문 접수 후 약 2~3일 소요됩니다.
+                <strong>제작 및 배송 기간:</strong> 주문 접수 후{' '}
+                {leadTimeOf(product, DEFAULT_SHIPPING_LEAD_TIME_TEXT)} 소요됩니다.
               </li>
             </ul>
           </div>

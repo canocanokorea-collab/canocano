@@ -11,6 +11,8 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const isSoldOut = product.status === '품절';
+  // 상품명에 '플러스(PLUS)'가 들어간 상품은 썸네일 우측 상단에 PLUS 배지를 붙인다
+  const isPlus = /플러스|plus/i.test(product.name);
   const hasDiscount = product.originalPrice > product.price;
   const discountPercent = hasDiscount
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
@@ -27,6 +29,12 @@ export default function ProductCard({ product }: ProductCardProps) {
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
       </Link>
+
+      {isPlus && (
+        <span className="pointer-events-none absolute top-3 right-3 z-10 rounded-none bg-[#a7f99e] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[#27397d]">
+          PLUS
+        </span>
+      )}
 
       <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between space-y-2">
         {/* 상품명 & 할인율/품절 뱃지 */}

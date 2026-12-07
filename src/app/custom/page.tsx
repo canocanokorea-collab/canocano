@@ -72,7 +72,8 @@ function CustomComingSoon() {
 function CustomBuilder() {
   const [woodId, setWoodId] = useState('black');
   const [plateId, setPlateId] = useState('clear');
-  const [holes, setHoles] = useState<1 | 2>(2);
+  /* 2구 전용 — 구성 선택 없이 2구로 고정한다. */
+  const holes = 2;
   const [legHeight, setLegHeight] = useState(LEG_HEIGHT_DEFAULT);
   const [legInput, setLegInput] = useState(String(LEG_HEIGHT_DEFAULT));
   const [engraving, setEngraving] = useState('');
@@ -101,7 +102,7 @@ function CustomBuilder() {
       ]
         .concat(extraTop ? ['상판만 추가'] : [])
         .join(' · '),
-    [wood.name, plate.name, holes, legHeight, engraving, extraTop]
+    [wood.name, plate.name, legHeight, engraving, extraTop]
   );
 
   /** 프리셋 버튼 */
@@ -377,63 +378,10 @@ function CustomBuilder() {
             <p className="text-[11px] text-[#27397d]/45">{plate.note}</p>
           </section>
 
-          {/* 03 holes */}
+          {/* 03 leg height */}
           <section className="space-y-3">
             <div className="flex items-baseline gap-2 border-b border-brand-border pb-2">
               <span className="font-mono text-[10px] text-[#27397d]/40">03</span>
-              <h3 className="text-sm font-bold text-[#27397d]">구성</h3>
-              <span className="ml-auto text-[11px] text-[#27397d]/55">{holes}구</span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {([1, 2] as const).map((n) => {
-                const selected = holes === n;
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setHoles(n)}
-                    className={`flex items-center gap-3 px-3 py-3 rounded-none border text-left transition-all ${
-                      selected
-                        ? 'border-[#27397d] bg-[#27397d] text-white'
-                        : 'border-brand-border bg-white text-[#27397d] hover:border-[#27397d]/40'
-                    }`}
-                    aria-pressed={selected}
-                  >
-                    <svg viewBox="0 0 60 34" className="w-11 h-auto shrink-0">
-                      <rect
-                        x="1"
-                        y="1"
-                        width="58"
-                        height="32"
-                        fill={selected ? 'rgba(255,255,255,0.08)' : '#f5f4f0'}
-                        stroke={selected ? 'rgba(255,255,255,0.45)' : '#d8d4c9'}
-                        strokeWidth="1"
-                      />
-                      {n === 1 ? (
-                        <ellipse cx="30" cy="17" rx="13" ry="9" fill="none" stroke={selected ? '#a7f99e' : '#27397d'} strokeWidth="1.3" opacity="0.85" />
-                      ) : (
-                        <>
-                          <ellipse cx="19" cy="17" rx="10" ry="8" fill="none" stroke={selected ? '#a7f99e' : '#27397d'} strokeWidth="1.3" opacity="0.85" />
-                          <ellipse cx="41" cy="17" rx="10" ry="8" fill="none" stroke={selected ? '#a7f99e' : '#27397d'} strokeWidth="1.3" opacity="0.85" />
-                        </>
-                      )}
-                    </svg>
-                    <span className="space-y-0.5">
-                      <span className="block text-xs font-bold">{n}구</span>
-                      <span className={`block text-[10px] ${selected ? 'text-white/70' : 'text-[#27397d]/45'}`}>
-                        {n === 1 ? '그릇 하나, 넉넉하게' : '두 그릇 나란히'}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* 04 leg height */}
-          <section className="space-y-3">
-            <div className="flex items-baseline gap-2 border-b border-brand-border pb-2">
-              <span className="font-mono text-[10px] text-[#27397d]/40">04</span>
               <h3 className="text-sm font-bold text-[#27397d]">다리 높이</h3>
               <span className="ml-auto text-[11px] text-[#27397d]/55">
                 {formatLegHeight(legHeight)}cm
@@ -494,10 +442,10 @@ function CustomBuilder() {
             </p>
           </section>
 
-          {/* 05 engraving */}
+          {/* 04 engraving */}
           <section className="space-y-3">
             <div className="flex items-baseline gap-2 border-b border-brand-border pb-2">
-              <span className="font-mono text-[10px] text-[#27397d]/40">05</span>
+              <span className="font-mono text-[10px] text-[#27397d]/40">04</span>
               <h3 className="text-sm font-bold text-[#27397d]">이름 각인</h3>
               <span className="ml-auto text-[11px] text-[#27397d]/55">선택</span>
             </div>
@@ -516,10 +464,10 @@ function CustomBuilder() {
             </p>
           </section>
 
-          {/* 06 extra top */}
+          {/* 05 extra top */}
           <section className="space-y-3">
             <div className="flex items-baseline gap-2 border-b border-brand-border pb-2">
-              <span className="font-mono text-[10px] text-[#27397d]/40">06</span>
+              <span className="font-mono text-[10px] text-[#27397d]/40">05</span>
               <h3 className="text-sm font-bold text-[#27397d]">상판만 추가</h3>
               <span className="ml-auto text-[11px] text-[#27397d]/55">선택</span>
             </div>

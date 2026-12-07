@@ -1,14 +1,80 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Check, ArrowRight, ArrowUp, Magnet, CircleDot, Layers, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import TablePreview from '@/components/custom/TablePreview';
-import { PLATES, WOODS, findPlate, findWood } from '@/lib/customTable';
+import {
+  PLATES,
+  WOODS,
+  findPlate,
+  findWood,
+  LEG_HEIGHT_DEFAULT,
+  LEG_HEIGHT_MAX,
+  LEG_HEIGHT_MIN,
+  LEG_HEIGHT_PRESETS,
+  LEG_HEIGHT_STEP,
+  formatLegHeight,
+  normalizeLegHeight,
+} from '@/lib/customTable';
 
 export default function CustomPage() {
+  const [isPreview, setIsPreview] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  /* 정적 export 환경 — useSearchParams 대신 클라이언트에서 직접 쿼리를 읽는다.
+     ?preview=1 일 때만 빌더를 열고, 그 외에는 준비 중 화면을 그대로 보여 준다. */
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setIsPreview(params.get('preview') === '1');
+    setReady(true);
+  }, []);
+
+  if (!ready || !isPreview) return <CustomComingSoon />;
+  return <CustomBuilder />;
+}
+
+/** 기본 접속 시 보이는 준비 중 화면 (기존 /custom 화면 그대로) */
+function CustomComingSoon() {
+  const router = useRouter();
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <div className="border-b border-brand-border pb-4">
+        <h1 className="font-montserrat text-2xl sm:text-3xl font-medium text-[#a7f99e] tracking-wide uppercase">
+          CUSTOM
+        </h1>
+      </div>
+
+      <div className="py-16 text-center space-y-6 max-w-lg mx-auto">
+        <div className="space-y-2">
+          <p className="text-base sm:text-lg text-[#27397d] font-bold">
+            카노카노 커스텀 제작 서비스 준비 중입니다.
+          </p>
+          <p className="text-xs sm:text-sm text-[#27397d]/60 font-light tracking-wide">
+            조금만 기다려 주세요.
+          </p>
+        </div>
+        <div className="pt-4">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="inline-flex items-center justify-center bg-[#a7f99e] text-[#27397d] px-8 py-3 rounded-none font-bold text-sm hover:brightness-105 transition-all shadow-sm cursor-pointer"
+          >
+            뒤로가기
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CustomBuilder() {
   const [woodId, setWoodId] = useState('black');
   const [plateId, setPlateId] = useState('clear');
   const [holes, setHoles] = useState<1 | 2>(2);
+  const [legHeight, setLegHeight] = useState(LEG_HEIGHT_DEFAULT);
+  const [legInput, setLegInput] = useState(String(LEG_HEIGHT_DEFAULT));
   const [engraving, setEngraving] = useState('');
   const [extraTop, setExtraTop] = useState(false);
   const [lifted, setLifted] = useState(false);
@@ -26,11 +92,38 @@ export default function CustomPage() {
 
   const summary = useMemo(
     () =>
-      [wood.name, `${plate.name} 상판`, `${holes}구`, engraving.trim() ? `각인 “${engraving.trim()}”` : '각인 없음']
+      [
+        wood.name,
+        `${plate.name} 상판`,
+        `${holes}구`,
+        `높이 ${formatLegHeight(legHeight)}cm`,
+        engraving.trim() ? `각인 “${engraving.trim()}”` : '각인 없음',
+      ]
         .concat(extraTop ? ['상판만 추가'] : [])
         .join(' · '),
-    [wood.name, plate.name, holes, engraving, extraTop]
+    [wood.name, plate.name, holes, legHeight, engraving, extraTop]
   );
+
+  /** 프리셋 버튼 */
+  const pickLegHeight = (cm: number) => {
+    setLegHeight(cm);
+    setLegInput(formatLegHeight(cm));
+  };
+
+  /** 직접 입력 — 타이핑 중에는 범위 안의 값만 즉시 미리보기에 반영 */
+  const handleLegInput = (raw: string) => {
+    setLegInput(raw);
+    const n = Number.parseFloat(raw);
+    if (Number.isFinite(n) && n >= LEG_HEIGHT_MIN && n <= LEG_HEIGHT_MAX) {
+      setLegHeight(Math.round(n * 10) / 10);
+    }
+  };
+
+  /** 입력을 마치면 5~35cm로 정리해 되돌려 준다 */
+  const commitLegInput = () => {
+    const cm = normalizeLegHeight(legInput);
+    pickLegHeight(cm);
+  };
 
   const scrollToForm = () => {
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -47,13 +140,14 @@ export default function CustomPage() {
 
     setIsSubmitting(true);
 
-    const title = `[CUSTOM 원목 식탁] ${wood.name} · ${plate.name} · ${holes}구 견적 신청`;
+    const title = `[CUSTOM 원목 식탁] ${wood.name} · ${plate.name} · ${holes}구 · 높이 ${formatLegHeight(legHeight)}cm 견적 신청`;
     const content = [
       '— CUSTOM 원목 식탁 × 반투명 PETG 자석 상판 견적 신청 —',
       '',
       `· 원목 프레임 : ${wood.name} (${wood.note})`,
       `· PETG 상판 : ${plate.name} (${plate.note})`,
       `· 구성 : ${holes}구`,
+      `· 다리 높이 : ${formatLegHeight(legHeight)}cm`,
       `· 각인 : ${engraving.trim() || '없음'}`,
       `· 상판만 추가 : ${extraTop ? '희망' : '없음'}`,
       form.memo.trim() ? `· 요청 메모 : ${form.memo.trim()}` : '',
@@ -107,8 +201,8 @@ export default function CustomPage() {
           원목 식탁 × 반투명 PETG 자석 상판
         </h2>
         <p className="text-sm text-[#27397d]/70 leading-relaxed max-w-2xl">
-          원목 프레임과 반투명 PETG 상판의 색을 고르면, 아래 미리보기에 바로 반영됩니다. 상판은 자석으로
-          탈부착되고, 얕은 원형 홈에 집에 있는 어떤 그릇이든 올려 두면 밀리지 않습니다.
+          원목 프레임과 반투명 PETG 상판의 색, 다리 높이를 고르면 아래 미리보기에 바로 반영됩니다. 상판은
+          자석으로 탈부착되고, 얕은 원형 홈에 집에 있는 어떤 그릇이든 올려 두면 밀리지 않습니다.
         </p>
       </div>
 
@@ -122,6 +216,7 @@ export default function CustomPage() {
               plate={plate}
               holes={holes}
               engraving={engraving}
+              legHeightCm={legHeight}
               lifted={lifted}
               className="w-full h-auto block"
             />
@@ -143,6 +238,8 @@ export default function CustomPage() {
               <span className="text-[11px] font-semibold text-[#27397d]">{plate.name} 상판</span>
               <span className="text-[#27397d]/30">/</span>
               <span className="text-[11px] font-semibold text-[#27397d]">{holes}구</span>
+              <span className="text-[#27397d]/30">/</span>
+              <span className="text-[11px] font-semibold text-[#27397d]">높이 {formatLegHeight(legHeight)}cm</span>
               {engraving.trim() && (
                 <>
                   <span className="text-[#27397d]/30">/</span>
@@ -333,10 +430,74 @@ export default function CustomPage() {
             </div>
           </section>
 
-          {/* 04 engraving */}
+          {/* 04 leg height */}
           <section className="space-y-3">
             <div className="flex items-baseline gap-2 border-b border-brand-border pb-2">
               <span className="font-mono text-[10px] text-[#27397d]/40">04</span>
+              <h3 className="text-sm font-bold text-[#27397d]">다리 높이</h3>
+              <span className="ml-auto text-[11px] text-[#27397d]/55">
+                {formatLegHeight(legHeight)}cm
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              {LEG_HEIGHT_PRESETS.map((h) => {
+                const selected = legHeight === h;
+                return (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => pickLegHeight(h)}
+                    aria-pressed={selected}
+                    className={`px-2 py-2 border rounded-none text-center transition-all ${
+                      selected
+                        ? 'border-[#27397d] bg-[#27397d] text-white'
+                        : 'border-brand-border bg-white text-[#27397d] hover:border-[#27397d]/40'
+                    }`}
+                  >
+                    <span className="block text-xs font-bold">{h}cm</span>
+                    <span
+                      className={`mt-0.5 block h-[13px] text-[10px] leading-[13px] ${
+                        selected ? 'text-[#a7f99e]' : 'text-[#27397d]/40'
+                      }`}
+                    >
+                      {h === LEG_HEIGHT_DEFAULT ? '추천' : ''}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center border border-brand-border bg-white focus-within:border-[#27397d] transition-colors">
+                <span className="pl-3 font-mono text-[10px] tracking-wider text-[#27397d]/40 uppercase">
+                  직접
+                </span>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={LEG_HEIGHT_MIN}
+                  max={LEG_HEIGHT_MAX}
+                  step={LEG_HEIGHT_STEP}
+                  value={legInput}
+                  onChange={(e) => handleLegInput(e.target.value)}
+                  onBlur={commitLegInput}
+                  aria-label="다리 높이 직접 입력(cm)"
+                  className="w-16 bg-transparent px-2 py-2 text-sm text-right rounded-none focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <span className="pr-3 text-[11px] text-[#27397d]/50">cm</span>
+              </label>
+              <span className="text-[11px] text-[#27397d]/45">
+                {LEG_HEIGHT_MIN}~{LEG_HEIGHT_MAX}cm · {LEG_HEIGHT_STEP}cm 단위
+              </span>
+            </div>
+            <p className="text-[11px] text-[#27397d]/45">
+              숫자를 바꾸면 미리보기 다리 길이가 바로 따라 바뀝니다.
+            </p>
+          </section>
+
+          {/* 05 engraving */}
+          <section className="space-y-3">
+            <div className="flex items-baseline gap-2 border-b border-brand-border pb-2">
+              <span className="font-mono text-[10px] text-[#27397d]/40">05</span>
               <h3 className="text-sm font-bold text-[#27397d]">이름 각인</h3>
               <span className="ml-auto text-[11px] text-[#27397d]/55">선택</span>
             </div>
@@ -355,10 +516,10 @@ export default function CustomPage() {
             </p>
           </section>
 
-          {/* 05 extra top */}
+          {/* 06 extra top */}
           <section className="space-y-3">
             <div className="flex items-baseline gap-2 border-b border-brand-border pb-2">
-              <span className="font-mono text-[10px] text-[#27397d]/40">05</span>
+              <span className="font-mono text-[10px] text-[#27397d]/40">06</span>
               <h3 className="text-sm font-bold text-[#27397d]">상판만 추가</h3>
               <span className="ml-auto text-[11px] text-[#27397d]/55">선택</span>
             </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId } from 'react';
-import { PlateOption, WoodOption } from '@/lib/customTable';
+import { PlateOption, WoodOption, formatLegHeight } from '@/lib/customTable';
 
 /* ------------------------------------------------------------------
    CUSTOM 원목 식탁 × 반투명 PETG 자석 상판 — 실시간 3/4 뷰 미리보기
@@ -11,13 +11,9 @@ import { PlateOption, WoodOption } from '@/lib/customTable';
 
 const COS = 0.93;
 const SIN = 0.42;
-const SCALE = 3;
-const OX = 225;
-const OY = 286;
 
 const W = 150; // 폭
 const D = 66; // 깊이
-const H = 60; // 상판 상면 높이
 const TT = 8; // 원목 상판 두께
 const LEG = 9; // 다리 두께
 const IN = 3.5; // 다리 안쪽 여백
@@ -27,12 +23,24 @@ const AP_IN = 4.2; // 레일이 앞면에서 들어간 깊이
 const P_INSET = 3; // PETG 상판 여백
 const P_GAP = 0.6; // 원목 상판과의 자석 간격
 const P_T = 2; // PETG 상판 두께
-const PL_Z0 = H + P_GAP;
-const PL_Z1 = PL_Z0 + P_T;
 const LIFT = 5.5; // '살짝 들어보기' 상승량(월드 단위)
 
 const GROOVE_Y = 29; // 홈 중심(뒤쪽으로 살짝)
 const GROOVE_DEPTH = 2.4;
+
+/* 다리 높이(cm) → 월드 높이
+   기준 12cm에서 기존 시안과 같은 비례(52)가 되고,
+   5~35cm 전 구간이 한 화면에 담기도록 높을수록 완만하게 늘어난다. */
+const LEG_REF_CM = 12;
+const LEG_REF_WORLD = 52;
+const LEG_CURVE = 0.75;
+
+/* 미리보기 프레임 (viewBox 26 58 638 542 안쪽 여백) */
+const FRAME = { left: 50, right: 662, top: 70, bottom: 558 };
+const VIEW_W = 638;
+const VIEW_H = 542;
+const VIEW_X = 26;
+const VIEW_Y = 58;
 
 type P3 = [number, number, number];
 
@@ -93,6 +101,8 @@ export type TablePreviewProps = {
   plate: PlateOption;
   holes: 1 | 2;
   engraving: string;
+  /** 다리 높이(cm) — 입력값에 따라 다리 4개의 세로 길이가 바뀐다 */
+  legHeightCm: number;
   lifted: boolean;
   className?: string;
 };
@@ -102,6 +112,7 @@ export default function TablePreview({
   plate,
   holes,
   engraving,
+  legHeightCm,
   lifted,
   className,
 }: TablePreviewProps) {
@@ -109,6 +120,24 @@ export default function TablePreview({
   const id = (s: string) => `${s}-${uid}`;
   const name = engraving.trim().slice(0, 10);
   const showName = name.length > 0;
+
+  /* 다리 높이 반영 — 다리 윗면(상판 아랫면)까지의 월드 높이 */
+  const legWorld =
+    LEG_REF_WORLD * Math.pow(Math.max(legHeightCm, 1) / LEG_REF_CM, LEG_CURVE);
+  const H = legWorld + TT; // 원목 상판 상면 높이
+  const PL_Z0 = H + P_GAP;
+  const PL_Z1 = PL_Z0 + P_T;
+
+  /* 높이가 바뀌어도 프레임을 벗어나지 않게 카메라를 맞춘다.
+     바닥(앞쪽 아래 모서리)은 고정하고, 세로로 길어질수록 살짝 멀어져 멈춘다. */
+  const projW = (W + D) * COS;
+  const projH = (W + D) * SIN + PL_Z1 + LIFT;
+  const scale = Math.min(
+    (FRAME.right - FRAME.left) / projW,
+    (FRAME.bottom - FRAME.top) / projH
+  );
+  const OX = VIEW_X + VIEW_W / 2 - ((W - D) / 2) * COS * scale;
+  const OY = FRAME.bottom - (W + D) * SIN * scale;
 
   const px0 = P_INSET;
   const px1 = W - P_INSET;
@@ -158,10 +187,10 @@ export default function TablePreview({
 
   return (
     <svg
-      viewBox="26 58 638 542"
+      viewBox={`${VIEW_X} ${VIEW_Y} ${VIEW_W} ${VIEW_H}`}
       className={className}
       role="img"
-      aria-label={`${wood.name} 원목 프레임과 ${plate.name} PETG 상판, ${holes}구 구성 미리보기`}
+      aria-label={`${wood.name} 원목 프레임과 ${plate.name} PETG 상판, ${holes}구, 다리 높이 ${formatLegHeight(legHeightCm)}cm 미리보기`}
     >
       <defs>
         <linearGradient id={id('bg')} x1="0" y1="0" x2="0.35" y2="1">
@@ -210,7 +239,7 @@ export default function TablePreview({
       <rect x="-40" y="-40" width="760" height="700" fill={`url(#${id('bg')})`} />
       <ellipse cx="330" cy="470" rx="300" ry="130" fill={`url(#${id('ambient')})`} />
 
-      <g transform={`translate(${OX} ${OY}) scale(${SCALE})`}>
+      <g transform={`translate(${OX.toFixed(2)} ${OY.toFixed(2)}) scale(${scale.toFixed(4)})`}>
         {/* 바닥 그림자 */}
         <ellipse
           cx={proj(W / 2, D / 2 + 6, 0)[0]}
@@ -350,6 +379,59 @@ export default function TablePreview({
             )}
           </g>
         ))}
+
+        {/* 다리 높이 치수 가이드 — 앞쪽 다리 오른편 */}
+        {(() => {
+          const gy = D - IN - LEG / 2;
+          const [gx, gy0] = proj(W, gy, 0);
+          const gy1 = gy0 - legWorld;
+          const x = gx + 18 / scale;
+          const cap = 4.5 / scale;
+          const fs = 11.5 / scale;
+          const stroke = 0.85 / scale;
+          const mid = (gy0 + gy1) / 2;
+          return (
+            <g
+              aria-hidden="true"
+              style={{ pointerEvents: 'none' }}
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+            >
+              <line
+                x1={x}
+                y1={gy0}
+                x2={x}
+                y2={gy1}
+                stroke="#27397d"
+                strokeWidth={stroke}
+                strokeDasharray={`${2 / scale} ${2.2 / scale}`}
+                opacity={0.5}
+              />
+              {[gy0, gy1].map((y, i) => (
+                <line
+                  key={`cap-${i}`}
+                  x1={x - cap}
+                  y1={y}
+                  x2={x + cap}
+                  y2={y}
+                  stroke="#27397d"
+                  strokeWidth={stroke}
+                  opacity={0.55}
+                />
+              ))}
+              <text
+                x={x + cap + 3 / scale}
+                y={mid}
+                dominantBaseline="middle"
+                fontSize={fs}
+                fill="#27397d"
+                opacity={0.62}
+                letterSpacing={`${0.4 / scale}`}
+              >
+                ↕ {formatLegHeight(legHeightCm)} cm
+              </text>
+            </g>
+          );
+        })()}
 
         {/* 원목 상판 — 측면, 앞면, 상면 */}
         {boxFace(

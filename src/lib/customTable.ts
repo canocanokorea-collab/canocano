@@ -157,3 +157,31 @@ export const PLATES: PlateOption[] = [
 
 export const findWood = (id: string) => WOODS.find((w) => w.id === id) ?? WOODS[3];
 export const findPlate = (id: string) => PLATES.find((p) => p.id === id) ?? PLATES[0];
+
+/* ------------------------------------------------------------------
+   다리 높이 커스텀 (cm)
+   - 5~35cm, 0.5cm 단위 · 소수점 허용
+   - 미리보기(TablePreview)가 이 값을 받아 다리 길이를 다시 그린다
+------------------------------------------------------------------ */
+
+export const LEG_HEIGHT_MIN = 5;
+export const LEG_HEIGHT_MAX = 35;
+export const LEG_HEIGHT_STEP = 0.5;
+export const LEG_HEIGHT_DEFAULT = 12;
+
+/** 추천 프리셋 (cm) */
+export const LEG_HEIGHT_PRESETS = [8, 12, 15, 20] as const;
+
+/** 입력값을 허용 범위(5~35cm, 0.1cm 단위)로 정리한다. */
+export function normalizeLegHeight(value: number | string): number {
+  const n = typeof value === 'number' ? value : Number.parseFloat(value);
+  if (!Number.isFinite(n)) return LEG_HEIGHT_DEFAULT;
+  const clamped = Math.min(LEG_HEIGHT_MAX, Math.max(LEG_HEIGHT_MIN, n));
+  return Math.round(clamped * 10) / 10;
+}
+
+/** 화면 표기용 — 12 / 12.5 (정수는 소수점을 붙이지 않는다) */
+export function formatLegHeight(cm: number): string {
+  const v = Math.round(cm * 10) / 10;
+  return Number.isInteger(v) ? `${v}` : v.toFixed(1);
+}

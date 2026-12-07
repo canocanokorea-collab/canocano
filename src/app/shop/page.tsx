@@ -7,6 +7,21 @@ import { useProducts } from '@/lib/useProducts';
 import { Product } from '@/types';
 import { Search } from 'lucide-react';
 
+// SHOP 상단 카테고리 메뉴 노출 순서 (목록에 없는 새 카테고리는 뒤쪽에 붙는다)
+const CATEGORY_ORDER = ['캣타워', '원목 하우스', '테이블/식탁', '원목 스텝', '리필', 'ACC'];
+
+// 예전 카테고리명은 같은 그룹으로 묶어 순서를 맞춘다
+const CATEGORY_ALIASES: Record<string, string> = {
+  '악세사리/리필': '리필',
+  '악세서리': '리필',
+};
+
+function categoryRank(cat: string): number {
+  const normalized = CATEGORY_ALIASES[cat] || cat;
+  const index = CATEGORY_ORDER.indexOf(normalized);
+  return index === -1 ? CATEGORY_ORDER.length : index;
+}
+
 function ShopContent() {
   const searchParams = useSearchParams();
   const initialSearch = searchParams.get('search') || '';
@@ -23,7 +38,9 @@ function ShopContent() {
   const categories = useMemo(() => {
     const displayedCats = Array.from(
       new Set(products.filter((p) => p.isDisplayed !== false).map((p) => p.category))
-    ).filter(Boolean);
+    )
+      .filter(Boolean)
+      .sort((a, b) => categoryRank(a) - categoryRank(b));
 
     const catList = [{ id: 'ALL', name: '전체 (ALL)' }];
     displayedCats.forEach((cat) => {

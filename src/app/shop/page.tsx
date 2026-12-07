@@ -71,6 +71,13 @@ function ShopContent() {
       }
       return true;
     }).sort((a, b) => {
+      // 전체(ALL) 탭에서는 카테고리 우선순위대로 묶어서 노출한다.
+      // (캣타워 → 원목 하우스 → 테이블/식탁 → 원목 스텝 → 리필 → ACC 순으로 가구가 먼저 모여 보인다)
+      // 같은 카테고리 안에서는 선택한 정렬(등록순/낮은 가격순/높은 가격순)을 그대로 따른다.
+      if (selectedCategory === 'ALL') {
+        const rankDiff = categoryRank(a.category) - categoryRank(b.category);
+        if (rankDiff !== 0) return rankDiff;
+      }
       if (sortBy === 'price_asc') return a.price - b.price;
       if (sortBy === 'price_desc') return b.price - a.price;
       return parseInt(b.id, 10) - parseInt(a.id, 10);

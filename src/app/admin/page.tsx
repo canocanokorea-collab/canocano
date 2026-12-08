@@ -4,6 +4,13 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useProducts } from '@/lib/useProducts';
+import {
+  ADMIN_UNAUTHORIZED_EVENT,
+  adminFetch,
+  adminLogin,
+  clearAdminToken,
+  getAdminToken,
+} from '@/lib/adminAuth';
 import { Product, ProductDelivery, DeliveryMethod } from '@/types';
 import { getRealAnalytics, RealAnalyticsData } from '@/components/VisitorTracker';
 import {
@@ -79,7 +86,6 @@ export default function AdminPage() {
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string>('');
   const [isLoadingAuth, setIsLoadingAuth] = useState<boolean>(false);
-  const [token, setToken] = useState<string>('');
 
   // Toast feedback state
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -240,13 +246,21 @@ export default function AdminPage() {
 
   // Load Real Data on mount
   useEffect(() => {
-    const savedToken = localStorage.getItem('cano_admin_token') || sessionStorage.getItem('cano_admin_token');
-    if (savedToken && savedToken.startsWith('cano_adm_')) {
-      setToken(savedToken);
+    const savedToken = getAdminToken();
+    if (savedToken) {
       setIsAuthenticated(true);
     }
 
+    const handleUnauthorized = () => {
+      setIsAuthenticated(false);
+      setAuthError('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+    };
+    window.addEventListener(ADMIN_UNAUTHORIZED_EVENT, handleUnauthorized);
+
     loadRealData();
+
+    return () => window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, handleUnauthorized);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const FAKE_ORDER_IDS = ['ORD-20260829-001', 'ORD-20260828-002', 'ORD-20260827-003'];
@@ -271,9 +285,12 @@ export default function AdminPage() {
       setAnalytics(fallback);
     }
 
-    // 2. Real Orders from Cloudflare KV
+    // 2. Real Orders from Cloudflare KV (로그인한 뒤에만)
+    const savedToken = getAdminToken();
+    if (!savedToken) return;
+
     try {
-      const res = await fetch('/api/admin/orders', { cache: 'no-store' });
+      const res = await adminFetch('/api/admin/orders', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.orders)) {
@@ -299,7 +316,7 @@ export default function AdminPage() {
 
     // 3. Real Inquiries from Cloudflare KV
     try {
-      const res = await fetch('/api/admin/inquiries', { cache: 'no-store' });
+      const res = await adminFetch('/api/admin/inquiries', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.inquiries)) {
@@ -328,7 +345,7 @@ export default function AdminPage() {
   const handleClearTestData = async () => {
     if (!window.confirm('모든 주문 데이터를 초기화하시겠습니까?')) return;
     try {
-      await fetch('/api/admin/orders?clearAll=true', { method: 'DELETE' });
+      await adminFetch('/api/admin/orders?clearAll=true', { method: 'DELETE' });
     } catch {}
     localStorage.removeItem('cano_admin_orders');
     localStorage.removeItem('cano_admin_inquiries');
@@ -349,32 +366,25 @@ export default function AdminPage() {
   };
 
   // Login handler
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
     setIsLoadingAuth(true);
 
-    setTimeout(() => {
-      if (passwordInput === 'cano2026!') {
-        const generatedToken = `cano_adm_${Date.now()}_auth`;
-        sessionStorage.setItem('cano_admin_token', generatedToken);
-        localStorage.setItem('cano_admin_token', generatedToken);
-        setToken(generatedToken);
-        setIsAuthenticated(true);
-        setPasswordInput('');
-        loadRealData();
-      } else {
-        setAuthError('관리자 비밀번호가 올바르지 않습니다.');
-      }
-      setIsLoadingAuth(false);
-    }, 250);
+    const result = await adminLogin(passwordInput);
+    if (result.ok) {
+      setIsAuthenticated(true);
+      setPasswordInput('');
+      loadRealData();
+    } else {
+      setAuthError(result.error || '관리자 비밀번호가 올바르지 않습니다.');
+    }
+    setIsLoadingAuth(false);
   };
 
   // Logout handler
   const handleLogout = () => {
-    sessionStorage.removeItem('cano_admin_token');
-    localStorage.removeItem('cano_admin_token');
-    setToken('');
+    clearAdminToken();
     setIsAuthenticated(false);
   };
 
@@ -411,7 +421,7 @@ export default function AdminPage() {
 
     // Sync to Cloudflare KV
     try {
-      const res = await fetch('/api/admin/orders', {
+      const res = await adminFetch('/api/admin/orders', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId, status: newStatus, courier, trackingNumber }),
@@ -433,7 +443,7 @@ export default function AdminPage() {
     saveInquiries(updated);
 
     try {
-      await fetch('/api/admin/inquiries', {
+      await adminFetch('/api/admin/inquiries', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, status: newStatus }),

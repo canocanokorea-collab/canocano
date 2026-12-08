@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import initialProductsData from "@/data/products.json";
 import { Product } from "@/types";
+import { adminFetch } from "@/lib/adminAuth";
 
 const LOCAL_STORAGE_KEY = "cano_product_overrides_v12";
 
@@ -151,9 +152,9 @@ export function useProducts() {
       // Ignore localStorage error
     }
 
-    // 3. Persist to Cloudflare KV
+    // 3. Persist to Cloudflare KV (관리자 토큰 필요)
     try {
-      const res = await fetch("/api/products", {
+      const res = await adminFetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -186,9 +187,9 @@ export function useProducts() {
       // Ignore
     }
 
-    // 3. Persist delete to Cloudflare KV
+    // 3. Persist delete to Cloudflare KV (관리자 토큰 필요)
     try {
-      const res = await fetch("/api/products", {
+      const res = await adminFetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -209,7 +210,7 @@ export function useProducts() {
     setProducts(initialProductsData as Product[]);
     try {
       localStorage.removeItem(LOCAL_STORAGE_KEY);
-      await fetch("/api/products", {
+      await adminFetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ clearAll: true }),

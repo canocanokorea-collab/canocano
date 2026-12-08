@@ -1,156 +1,108 @@
-import { useState, useEffect, useCallback } from "react";
-import initialProductsData from "@/data/products.json";
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Product } from "@/types";
 import { adminFetch } from "@/lib/adminAuth";
+import {
+  BASE_PRODUCTS,
+  ProductOverride,
+  applyLocalClear,
+  applyLocalProductDelete,
+  applyLocalProductUpdate,
+  applyOverrides,
+  buildProduct,
+  getCachedListOverrides,
+  getCachedProductOverride,
+  loadFull,
+  loadLite,
+  loadProduct,
+} from "@/lib/productCache";
 
-const LOCAL_STORAGE_KEY = "cano_product_overrides_v12";
+const DEFAULT_DELIVERY = { type: "화물택배", fee: 0, freeThreshold: 50000 };
 
-function applyOverrides(baseProducts: Product[], overrides: Record<string, Partial<Product>>): Product[] {
-  if (!overrides || Object.keys(overrides).length === 0) {
-    return baseProducts;
-  }
+/**
+ * 상품 목록 훅.
+ *
+ * 기본값은 목록용 경량 데이터(?lite=1)만 받는다. 상세 본문 이미지·HTML 까지
+ * 필요한 어드민 화면에서는 `useProducts({ full: true })` 로 전체 데이터를 받는다.
+ */
+export function useProducts(options: { full?: boolean } = {}) {
+  const full = options.full === true;
 
-  const updated = baseProducts.map((p) => {
-    if (overrides[p.id]) {
-      return { ...p, ...overrides[p.id] };
-    }
-    return p;
-  });
-
-  const existingIds = new Set(updated.map((p) => p.id));
-  const newProducts: Product[] = [];
-
-  Object.keys(overrides).forEach((key) => {
-    if (!existingIds.has(key) && overrides[key]) {
-      newProducts.push({
-        id: key,
-        name: overrides[key].name || "새 상품",
-        category: overrides[key].category || "가구/소품",
-        categoryId: overrides[key].categoryId || "furniture",
-        price: overrides[key].price || 0,
-        originalPrice: overrides[key].originalPrice || 0,
-        status: overrides[key].status || "판매중",
-        isDisplayed: overrides[key].isDisplayed !== undefined ? overrides[key].isDisplayed : true,
-        mainImage: overrides[key].mainImage || "/images/placeholder.jpg",
-        detailImages: overrides[key].detailImages || [],
-        options: overrides[key].options || [],
-        delivery: overrides[key].delivery || { type: "화물택배", fee: 0, freeThreshold: 50000 },
-        description: overrides[key].description || "",
-        detailBodyImages: overrides[key].detailBodyImages || [],
-        detailNoticeText: overrides[key].detailNoticeText || "",
-        detailHtml: overrides[key].detailHtml || "",
-        createdAt: overrides[key].createdAt || new Date().toISOString(),
-        ...overrides[key],
-      } as Product);
-    }
-  });
-
-  return [...updated, ...newProducts];
-}
-
-export function useProducts() {
-  const [products, setProducts] = useState<Product[]>(initialProductsData as Product[]);
+  // 서버(정적 빌드)와 첫 렌더 결과가 같아야 하므로 첫 상태는 정적 상품만 쓴다.
+  // 저장해 둔 목록은 마운트 직후 effect 에서 덮어쓴다(하이드레이션 불일치 방지).
+  const [products, setProducts] = useState<Product[]>(BASE_PRODUCTS);
   const [loading, setLoading] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
 
-  // 1. Initial immediate hydration from LocalStorage (0ms SWR)
   useEffect(() => {
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) {
-        const parsedOverrides = JSON.parse(cached);
-        if (parsedOverrides && typeof parsedOverrides === "object") {
-          setProducts(applyOverrides(initialProductsData as Product[], parsedOverrides));
-        }
-      }
-    } catch {
-      // Ignore localStorage parse errors
-    }
-  }, []);
+    let alive = true;
+    setLoading(true);
 
-  // 2. Background fresh fetch from Cloudflare KV
-  useEffect(() => {
-    let isMounted = true;
-    async function loadOverrides() {
-      try {
-        setLoading(true);
-        const res = await fetch(`/api/products?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) {
-          if (isMounted) setIsLoaded(true);
-          return;
-        }
-        const data = await res.json();
-        if (data.success && data.overrides && isMounted) {
-          const overrides: Record<string, Partial<Product>> = data.overrides;
-          setProducts(applyOverrides(initialProductsData as Product[], overrides));
-          try {
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(overrides));
-          } catch {
-            // LocalStorage quota safety
-          }
-        }
-      } catch (e) {
-        // Fallback to cached or static products
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-          setIsLoaded(true);
-        }
-      }
+    // 캐시(메모리/localStorage)가 있으면 먼저 그려 주고, 네트워크 결과로 다시 맞춘다.
+    if (!full) {
+      const cached = getCachedListOverrides();
+      if (cached) setProducts(applyOverrides(BASE_PRODUCTS, cached));
     }
 
-    loadOverrides();
+    const run = full ? loadFull(reloadToken > 0) : loadLite(reloadToken > 0);
+
+    run
+      .then((overrides) => {
+        if (!alive) return;
+        setProducts(applyOverrides(BASE_PRODUCTS, overrides));
+        setIsLoaded(true);
+      })
+      .catch(() => {
+        // 실패해도 정적 상품/캐시 데이터로 화면은 유지한다.
+        if (alive) setIsLoaded(true);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+
     return () => {
-      isMounted = false;
+      alive = false;
     };
-  }, []);
+  }, [full, reloadToken]);
 
-  // Update or insert product in KV & LocalStorage
+  /** 서버에서 다시 받아온다. */
+  const refresh = useCallback(() => setReloadToken((token) => token + 1), []);
+
+  // Update or insert product in KV & memory cache
   const updateProduct = async (productId: string, updates: Partial<Product>) => {
     // 1. Optimistic update
     setProducts((prev) => {
       const exists = prev.some((p) => p.id === productId);
       if (exists) {
         return prev.map((p) => (p.id === productId ? { ...p, ...updates } : p));
-      } else {
-        const newProduct: Product = {
-          id: productId,
-          name: updates.name || "새 상품",
-          category: updates.category || "가구/소품",
-          categoryId: updates.categoryId || "furniture",
-          price: updates.price || 0,
-          originalPrice: updates.originalPrice || 0,
-          status: updates.status || "판매중",
-          isDisplayed: updates.isDisplayed !== undefined ? updates.isDisplayed : false,
-          mainImage: updates.mainImage || "/images/placeholder.jpg",
-          detailImages: updates.detailImages || [],
-          options: updates.options || [],
-          delivery: updates.delivery || { type: "화물택배", fee: 0, freeThreshold: 50000 },
-          description: updates.description || "",
-          detailBodyImages: updates.detailBodyImages || [],
-          detailNoticeText: updates.detailNoticeText || "",
-          detailHtml: updates.detailHtml || "",
-          createdAt: updates.createdAt || new Date().toISOString(),
-          ...updates,
-        };
-        return [...prev, newProduct];
       }
+      const newProduct: Product = {
+        id: productId,
+        name: updates.name || "새 상품",
+        category: updates.category || "가구/소품",
+        categoryId: updates.categoryId || "furniture",
+        price: updates.price || 0,
+        originalPrice: updates.originalPrice || 0,
+        status: updates.status || "판매중",
+        isDisplayed: updates.isDisplayed !== undefined ? updates.isDisplayed : false,
+        mainImage: updates.mainImage || "",
+        detailImages: updates.detailImages || [],
+        options: updates.options || [],
+        delivery: updates.delivery || { ...DEFAULT_DELIVERY },
+        description: updates.description || "",
+        detailBodyImages: updates.detailBodyImages || [],
+        detailNoticeText: updates.detailNoticeText || "",
+        detailHtml: updates.detailHtml || "",
+        createdAt: updates.createdAt || new Date().toISOString(),
+        ...updates,
+      };
+      return [...prev, newProduct];
     });
 
-    // 2. Optimistically update localStorage
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      const overrides = cached ? JSON.parse(cached) : {};
-      overrides[productId] = {
-        ...(overrides[productId] || {}),
-        ...updates,
-        id: productId,
-        updatedAt: new Date().toISOString(),
-      };
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(overrides));
-    } catch {
-      // Ignore localStorage error
-    }
+    // 2. Optimistic cache update (목록용 데이터만 localStorage 에 저장)
+    applyLocalProductUpdate(productId, updates as ProductOverride);
 
     // 3. Persist to Cloudflare KV (관리자 토큰 필요)
     try {
@@ -163,7 +115,7 @@ export function useProducts() {
         }),
       });
       const data = await res.json();
-      return data.success;
+      return !!data.success;
     } catch (e) {
       console.error("Failed to update product on server:", e);
       return false;
@@ -175,17 +127,8 @@ export function useProducts() {
     // 1. Optimistic delete
     setProducts((prev) => prev.filter((p) => p.id !== productId));
 
-    // 2. Delete from localStorage
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) {
-        const overrides = JSON.parse(cached);
-        delete overrides[productId];
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(overrides));
-      }
-    } catch {
-      // Ignore
-    }
+    // 2. Delete from cache
+    applyLocalProductDelete(productId);
 
     // 3. Persist delete to Cloudflare KV (관리자 토큰 필요)
     try {
@@ -198,7 +141,7 @@ export function useProducts() {
         }),
       });
       const data = await res.json();
-      return data.success;
+      return !!data.success;
     } catch (e) {
       console.error("Failed to delete product on server:", e);
       return false;
@@ -207,9 +150,9 @@ export function useProducts() {
 
   // Clear all overrides / reset to static defaults
   const clearOverrides = useCallback(async () => {
-    setProducts(initialProductsData as Product[]);
+    setProducts(BASE_PRODUCTS);
+    applyLocalClear();
     try {
-      localStorage.removeItem(LOCAL_STORAGE_KEY);
       await adminFetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -220,5 +163,71 @@ export function useProducts() {
     }
   }, []);
 
-  return { products, setProducts, updateProduct, deleteProduct, clearOverrides, loading, isLoaded };
+  return {
+    products,
+    setProducts,
+    updateProduct,
+    deleteProduct,
+    clearOverrides,
+    refresh,
+    loading,
+    isLoaded,
+  };
+}
+
+export type UseProductResult = {
+  product: Product | undefined;
+  isLoaded: boolean;
+  /** 서버가 확인해 준 "없는 상품" */
+  notFound: boolean;
+  /** 불러오기 실패 (네트워크 등) */
+  error: boolean;
+};
+
+/**
+ * 상품 1건 훅 (상세 페이지).
+ *
+ * 1) 정적 상품 데이터나 목록 캐시에 있으면 그 값으로 바로 그리고,
+ * 2) ?id={id} 로 그 상품의 상세 데이터만 받아와 교체한다.
+ */
+export function useProduct(id: string): UseProductResult {
+  const base = useMemo(() => BASE_PRODUCTS.find((p) => p.id === id), [id]);
+  const [override, setOverride] = useState<ProductOverride | null | undefined>(undefined);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setError(false);
+    setOverride(getCachedProductOverride(id));
+    setIsLoaded(false);
+
+    loadProduct(id)
+      .then((result) => {
+        if (!alive) return;
+        setOverride(result);
+        setIsLoaded(true);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setError(true);
+        setIsLoaded(true);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  const product = useMemo(
+    () => buildProduct(id, base, override ?? undefined),
+    [id, base, override]
+  );
+
+  return {
+    product,
+    isLoaded,
+    notFound: !error && isLoaded && !base && (override === null || override === undefined),
+    error,
+  };
 }

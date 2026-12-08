@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Product } from '@/types';
+import { prefetchProduct } from '@/lib/productCache';
 
 interface ProductCardProps {
   product: Product;
@@ -18,16 +19,29 @@ export default function ProductCard({ product }: ProductCardProps) {
     ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
     : 0;
 
+  // 상세 페이지에 들어가기 전에 그 상품 데이터를 미리 받아 둔다 (손가락/마우스가 닿는 순간)
+  const handlePrefetch = () => prefetchProduct(product.id);
+
   return (
     <div className="group relative flex flex-col bg-white rounded-lg overflow-hidden border border-brand-border/60 hover:border-[#27397d]/30 transition-all duration-300 hover:shadow-md">
-      <Link href={`/product/${product.id}`} className="block relative aspect-[3/4] overflow-hidden bg-white">
-        <Image
-          src={product.mainImage}
-          alt={product.name}
-          fill
-          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
-        />
+      <Link
+        href={`/product/${product.id}`}
+        onMouseEnter={handlePrefetch}
+        onFocus={handlePrefetch}
+        onTouchStart={handlePrefetch}
+        className="block relative aspect-[3/4] overflow-hidden bg-[#F5F5F5]"
+      >
+        {product.mainImage ? (
+          <Image
+            src={product.mainImage}
+            alt={product.name}
+            fill
+            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-[#F5F5F5]" aria-hidden="true" />
+        )}
       </Link>
 
       {isPlus && (

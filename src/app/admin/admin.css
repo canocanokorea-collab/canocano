@@ -1,0 +1,23 @@
+/* 카노카노 어드민 (/admin) 전용 스타일 — 아이폰 홈 화면 앱(standalone) 대응 */
+
+/* 하단 홈 인디케이터 영역만큼 여백 확보 (notch/safe-area) */
+.admin-shell {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* iOS 사파리는 글꼴이 16px 미만인 입력칸에 포커스하면 화면을 자동 확대한다.
+   어드민 입력칸(비밀번호·검색·옵션값 등)만 모바일에서 16px로 키워 자동 확대를 막는다. */
+@media (max-width: 768px) {
+  .admin-shell input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  .admin-shell textarea,
+  .admin-shell select {
+    font-size: 16px;
+  }
+}
+
+/* 홈 화면 앱으로 열렸을 때: 상태바 아래로 내용이 겹치지 않도록 상단 여백 보정 */
+@media (display-mode: standalone) {
+  .admin-shell > div > header.sticky {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}

@@ -4,7 +4,10 @@ import { Instagram } from 'lucide-react';
 
 export default function Footer() {
   return (
-    <footer className="bg-white text-[#27397d] pt-12 pb-14 border-t border-brand-border">
+    <footer
+      id="site-footer"
+      className="bg-white text-[#27397d] pt-12 pb-14 border-t border-brand-border"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Legal & Service Links */}
         <div className="flex items-center space-x-4 border-b border-brand-border pb-5 mb-8 text-xs font-bold text-[#27397d]">

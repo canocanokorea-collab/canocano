@@ -113,3 +113,10 @@ a[href^="mailto"],
   line-height: inherit !important;
 }
 
+
+/* 어드민(/admin)은 아이폰 홈 화면 앱처럼 쓰는 화면이라 쇼핑몰 공통 헤더·푸터를 감춘다.
+   .admin-shell은 /admin 레이아웃에만 있으므로 /shop 등 다른 화면에는 영향이 없다. */
+body:has(.admin-shell) #site-header,
+body:has(.admin-shell) #site-footer {
+  display: none;
+}

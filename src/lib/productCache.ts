@@ -175,7 +175,7 @@ function writeStorage(overrides: OverrideMap | null) {
 // --- 메모리 캐시 ---------------------------------------------------------------
 
 type LiteStore = { at: number; overrides: OverrideMap };
-type DetailEntry = { at: number; override: ProductOverride | null };
+type DetailEntry = { at: number; override: ProductOverride | null; complete: boolean; metaAt?: number };
 type FullStore = { at: number; overrides: OverrideMap };
 
 let liteStore: LiteStore | null = null;
@@ -186,8 +186,35 @@ let fullInflight: Promise<OverrideMap> | null = null;
 
 const detailStore = new Map<string, DetailEntry>();
 const detailInflight = new Map<string, Promise<ProductOverride | null>>();
+const detailListeners = new Map<string, Set<(override: ProductOverride | null) => void>>();
 
 const prefetched = new Set<string>();
+
+/** 상세 데이터가 부분(갤러리까지만) 도착했을 때 알려 준다. */
+export function subscribeProduct(id: string, listener: (override: ProductOverride | null) => void) {
+  let set = detailListeners.get(id);
+  if (!set) {
+    set = new Set();
+    detailListeners.set(id, set);
+  }
+  set.add(listener);
+  return () => {
+    set?.delete(listener);
+    if (set && set.size === 0) detailListeners.delete(id);
+  };
+}
+
+function notifyProduct(id: string, override: ProductOverride | null) {
+  const set = detailListeners.get(id);
+  if (!set) return;
+  set.forEach((listener) => {
+    try {
+      listener(override);
+    } catch {
+      // 무시
+    }
+  });
+}
 
 function currentLite(): LiteStore | null {
   if (liteStore) return liteStore;
@@ -271,10 +298,53 @@ export async function loadFull(force = false): Promise<OverrideMap> {
   return request;
 }
 
+async function fetchProductPart(id: string, part: "meta" | "body"): Promise<ProductOverride | null> {
+  const res = await fetch(`/api/products?id=${encodeURIComponent(id)}&part=${part}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  const value = data?.overrides?.[id];
+  if (part === "body") return value && typeof value === "object" ? value : {};
+  return value && typeof value === "object" && Object.keys(value).length > 0
+    ? (value as ProductOverride)
+    : null;
+}
+
+const metaInflight = new Map<string, Promise<ProductOverride | null>>();
+
+/** 갤러리·가격·옵션까지 (약 97KB). 화면을 바로 그리는 데 쓰는 부분. */
+export async function loadProductMeta(id: string, force = false): Promise<ProductOverride | null> {
+  const cached = detailStore.get(id);
+  if (!force && cached && cached.metaAt && Date.now() - cached.metaAt < DETAIL_TTL_MS) {
+    return cached.override;
+  }
+
+  const inflight = metaInflight.get(id);
+  if (inflight) return inflight;
+
+  const request = (async () => {
+    try {
+      const meta = await fetchProductPart(id, "meta");
+      if (meta === null) {
+        detailStore.set(id, { at: Date.now(), override: null, complete: true, metaAt: Date.now() });
+        return null;
+      }
+      const partial: ProductOverride = { ...(cached?.override || {}), ...meta };
+      detailStore.set(id, { at: Date.now(), override: partial, complete: false, metaAt: Date.now() });
+      notifyProduct(id, partial);
+      return partial;
+    } finally {
+      metaInflight.delete(id);
+    }
+  })();
+
+  metaInflight.set(id, request);
+  return request;
+}
+
 export async function loadProduct(id: string, force = false): Promise<ProductOverride | null> {
-  const detail = detailStore.get(id);
-  if (!force && detail && Date.now() - detail.at < DETAIL_TTL_MS) {
-    return detail.override;
+  const cached = detailStore.get(id);
+  if (!force && cached && cached.complete && Date.now() - cached.at < DETAIL_TTL_MS) {
+    return cached.override;
   }
 
   const inflight = detailInflight.get(id);
@@ -282,15 +352,31 @@ export async function loadProduct(id: string, force = false): Promise<ProductOve
 
   const request = (async () => {
     try {
-      const res = await fetch(`/api/products?id=${encodeURIComponent(id)}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const override =
-        data?.overrides && data.overrides[id] && typeof data.overrides[id] === "object"
-          ? (data.overrides[id] as ProductOverride)
-          : null;
-      detailStore.set(id, { at: Date.now(), override });
-      return override;
+      // 1) 갤러리·가격·옵션 (작은 응답) — 바로 그린다.
+      const partial = await loadProductMeta(id, force);
+      if (partial === null) return null;
+
+      // 2) 상세 본문 이미지 (큰 응답) — 이어서 받아 채운다.
+      try {
+        const body = await fetchProductPart(id, "body");
+        const merged: ProductOverride = body ? { ...partial, ...body } : partial;
+        detailStore.set(id, {
+          at: Date.now(),
+          override: merged,
+          complete: true,
+          metaAt: detailStore.get(id)?.metaAt ?? Date.now(),
+        });
+        return merged;
+      } catch {
+        // 본문만 실패하면 갤러리까지만 보여 주고 다음 방문에서 다시 시도한다.
+        detailStore.set(id, {
+          at: Date.now(),
+          override: partial,
+          complete: false,
+          metaAt: detailStore.get(id)?.metaAt ?? Date.now(),
+        });
+        return partial;
+      }
     } finally {
       detailInflight.delete(id);
     }
@@ -300,11 +386,14 @@ export async function loadProduct(id: string, force = false): Promise<ProductOve
   return request;
 }
 
-/** 상품 카드에 손가락/마우스를 올렸을 때 미리 받아 둔다. */
+/**
+ * 상품 카드에 손가락/마우스가 닿았을 때 미리 받아 둔다.
+ * 본문 이미지(약 800KB)는 데이터를 아끼기 위해 상세 페이지에서 받는다.
+ */
 export function prefetchProduct(id: string) {
   if (!id || prefetched.has(id)) return;
   prefetched.add(id);
-  loadProduct(id).catch(() => {
+  loadProductMeta(id).catch(() => {
     prefetched.delete(id);
   });
 }
@@ -324,6 +413,8 @@ export function applyLocalProductUpdate(id: string, updates: ProductOverride) {
     detailStore.set(id, {
       at: Date.now(),
       override: { ...(detail.override || {}), ...updates, id },
+      complete: detail.complete,
+      metaAt: detail.metaAt,
     });
   }
   fullStore = null;

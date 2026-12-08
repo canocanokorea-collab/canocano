@@ -16,6 +16,7 @@ import {
   loadFull,
   loadLite,
   loadProduct,
+  subscribeProduct,
 } from "@/lib/productCache";
 
 const DEFAULT_DELIVERY = { type: "화물택배", fee: 0, freeThreshold: 50000 };
@@ -178,6 +179,8 @@ export function useProducts(options: { full?: boolean } = {}) {
 export type UseProductResult = {
   product: Product | undefined;
   isLoaded: boolean;
+  /** 상세 본문(설명 이미지)까지 다 받았는지 */
+  bodyReady: boolean;
   /** 서버가 확인해 준 "없는 상품" */
   notFound: boolean;
   /** 불러오기 실패 (네트워크 등) */
@@ -202,6 +205,11 @@ export function useProduct(id: string): UseProductResult {
     setOverride(getCachedProductOverride(id));
     setIsLoaded(false);
 
+    // 갤러리까지만 먼저 도착하면 바로 그린다.
+    const unsubscribe = subscribeProduct(id, (partial) => {
+      if (alive) setOverride(partial);
+    });
+
     loadProduct(id)
       .then((result) => {
         if (!alive) return;
@@ -216,6 +224,7 @@ export function useProduct(id: string): UseProductResult {
 
     return () => {
       alive = false;
+      unsubscribe();
     };
   }, [id]);
 
@@ -227,6 +236,7 @@ export function useProduct(id: string): UseProductResult {
   return {
     product,
     isLoaded,
+    bodyReady: isLoaded,
     notFound: !error && isLoaded && !base && (override === null || override === undefined),
     error,
   };

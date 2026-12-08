@@ -25,6 +25,9 @@ function jsonResponse(body: any, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: NO_STORE_HEADERS });
 }
 
+/** 상세 페이지에서 나중에 받아도 되는 본문 필드 */
+const BODY_FIELDS = ["detailBodyImages", "detailHtml", "detailNoticeText", "description"];
+
 async function readFullOverrides(kv: any): Promise<Record<string, ProductOverride>> {
   const stored = await kv.get(PRODUCT_KEYS.full, { type: "json" });
   return stored && typeof stored === "object" ? stored : {};
@@ -88,10 +91,35 @@ export async function onRequestGet(context: any) {
     // 1) 상품 1건 상세
     if (id) {
       const override = await readOneOverride(kv, context, id);
+      if (!override) {
+        return jsonResponse({ success: true, id, overrides: {}, updatedAt: new Date().toISOString() });
+      }
+
+      const part = (url.searchParams.get("part") || "").trim();
+
+      // 상세 페이지가 먼저 그리고 나서 본문을 나중에 받을 수 있도록 나춰 준다.
+      //   part=meta : 목록 필드 + 갤러리(detailImages) — 작은 응답(약 100KB)
+      //   part=body : 상세 본문 이미지·HTML — 큰 응답(약 800KB)
+      if (part === "meta" || part === "body") {
+        const meta: ProductOverride = {};
+        const body: ProductOverride = {};
+        Object.keys(override).forEach((key) => {
+          if (BODY_FIELDS.includes(key)) body[key] = override[key];
+          else meta[key] = override[key];
+        });
+        return jsonResponse({
+          success: true,
+          id,
+          part,
+          overrides: { [id]: part === "meta" ? meta : body },
+          updatedAt: new Date().toISOString(),
+        });
+      }
+
       return jsonResponse({
         success: true,
         id,
-        overrides: override ? { [id]: override } : {},
+        overrides: { [id]: override },
         updatedAt: new Date().toISOString(),
       });
     }

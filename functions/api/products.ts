@@ -1,3 +1,5 @@
+import { requireAdmin } from "../_lib/auth";
+
 export async function onRequestGet(context: any) {
   try {
     const kv = context.env?.CANO_STORE;
@@ -35,6 +37,10 @@ export async function onRequestGet(context: any) {
 }
 
 export async function onRequestPost(context: any) {
+  // 상품 정보 쓰기는 관리자만. (GET 은 쇼핑몰에서 공개 사용)
+  const denied = await requireAdmin(context);
+  if (denied) return denied;
+
   try {
     const kv = context.env?.CANO_STORE;
     const body = await context.request.json();

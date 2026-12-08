@@ -1,4 +1,9 @@
+import { preflightResponse, requireAdmin } from '../../_lib/auth';
+
 export async function onRequestGet(context: any) {
+  const denied = await requireAdmin(context);
+  if (denied) return denied;
+
   try {
     const kv = context.env?.CANO_STORE;
     let orders: any[] = [];
@@ -26,6 +31,9 @@ export async function onRequestGet(context: any) {
 }
 
 export async function onRequestPatch(context: any) {
+  const denied = await requireAdmin(context);
+  if (denied) return denied;
+
   try {
     const kv = context.env?.CANO_STORE;
     const body = await context.request.json();
@@ -85,6 +93,9 @@ export async function onRequestPatch(context: any) {
 }
 
 export async function onRequestDelete(context: any) {
+  const denied = await requireAdmin(context);
+  if (denied) return denied;
+
   try {
     const kv = context.env?.CANO_STORE;
     const url = new URL(context.request.url);
@@ -127,4 +138,8 @@ export async function onRequestDelete(context: any) {
       { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }
+}
+
+export async function onRequestOptions() {
+  return preflightResponse();
 }

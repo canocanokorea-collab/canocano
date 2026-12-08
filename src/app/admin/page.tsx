@@ -767,13 +767,16 @@ export default function AdminPage() {
       {/* Top Header Bar */}
       <header className="bg-[#27397d] text-white sticky top-0 z-40 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Link href="/" className="font-montserrat font-bold text-xl tracking-wider text-[#a7f99e] hover:brightness-110">
+          <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+            <Link
+              href="/"
+              className="font-montserrat font-bold text-sm sm:text-xl tracking-wider text-[#a7f99e] hover:brightness-110 whitespace-nowrap"
+            >
               CANO CANO
             </Link>
-            <span className="text-xs bg-emerald-500/20 text-[#a7f99e] border border-[#a7f99e]/40 px-2.5 py-0.5 rounded-full font-mono flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-[#a7f99e] animate-pulse"></span>
-              <span>LIVE REAL-TIME</span>
+            <span className="text-[10px] sm:text-xs bg-emerald-500/20 text-[#a7f99e] border border-[#a7f99e]/40 px-2 py-0.5 rounded-full font-mono flex items-center space-x-1 whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-[#a7f99e] animate-pulse shrink-0"></span>
+              <span>LIVE<span className="hidden sm:inline"> REAL-TIME</span></span>
             </span>
           </div>
 
@@ -788,7 +791,7 @@ export default function AdminPage() {
             </Link>
             <button
               onClick={handleLogout}
-              className="inline-flex items-center space-x-1.5 text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition-colors font-medium cursor-pointer"
+              className="inline-flex items-center space-x-1.5 text-xs bg-white/10 hover:bg-white/20 text-white px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors font-medium cursor-pointer whitespace-nowrap shrink-0"
             >
               <LogOut size={14} />
               <span>로그아웃</span>
@@ -1016,7 +1019,7 @@ export default function AdminPage() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-[#27397d]">
+                  <table className="w-full min-w-[640px] text-left text-xs text-[#27397d]">
                     <thead className="bg-[#f8f9fa] border-y border-gray-200 text-gray-500 font-bold uppercase">
                       <tr>
                         <th className="py-3 px-4">주문일시</th>
@@ -1140,12 +1143,12 @@ export default function AdminPage() {
             {/* Orders Table */}
             <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-[#27397d]">
+                <table className="w-full min-w-[760px] text-left text-xs text-[#27397d]">
                   <thead className="bg-[#f8f9fa] border-b border-gray-200 text-gray-500 font-bold uppercase">
                     <tr>
                       <th className="py-3.5 px-4">주문번호 / 일시</th>
                       <th className="py-3.5 px-4">주문자 정보</th>
-                      <th className="py-3.5 px-4">주문 상품 & 수량</th>
+                      <th className="py-3.5 px-4 min-w-[200px]">주문 상품 & 수량</th>
                       <th className="py-3.5 px-4">결제금액</th>
                       <th className="py-3.5 px-4">배송상태</th>
                       <th className="py-3.5 px-4">운송장 정보</th>
@@ -1182,7 +1185,7 @@ export default function AdminPage() {
                           </td>
 
                           {/* Items */}
-                          <td className="py-4 px-4 max-w-xs">
+                          <td className="py-4 px-4 min-w-[200px] max-w-xs">
                             {order.items.map((item, idx) => (
                               <div key={idx} className="space-y-0.5 mb-1.5 last:mb-0">
                                 <div className="font-bold text-[#27397d]">

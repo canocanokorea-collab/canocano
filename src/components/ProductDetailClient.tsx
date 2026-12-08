@@ -31,8 +31,8 @@ interface ProductDetailClientProps {
 }
 
 export default function ProductDetailClient({ productId }: ProductDetailClientProps) {
-  // 상품 1건만 받아온다(?id=36). 목록 캐시에 있으면 그 값으로 바로 그리고 상세는 뒤이어 받는다.
-  const { product, notFound, error } = useProduct(productId);
+  // 상품 1건만 받아온다(?id=36). 갤러리까지 먼저 오면 바로 그리고, 상세 본문은 뒤이어 받아 채운다.
+  const { product, notFound, error, bodyReady } = useProduct(productId);
 
   if (!product) {
     if (notFound) return <ProductNotFound />;
@@ -40,7 +40,7 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
     return <ProductDetailSkeleton />;
   }
 
-  return <ProductView product={product} />;
+  return <ProductView product={product} bodyReady={bodyReady} />;
 }
 
 /** 상품 데이터가 도착하기 전 화면 (깨진 이미지 대신 회색 스켈레톤) */
@@ -108,7 +108,7 @@ function ProductLoadError() {
   );
 }
 
-function ProductView({ product }: { product: Product }) {
+function ProductView({ product, bodyReady }: { product: Product; bodyReady: boolean }) {
   const router = useRouter();
   const { addToCart } = useCart();
 
@@ -474,6 +474,13 @@ function ProductView({ product }: { product: Product }) {
               className="prose-product w-full max-w-none text-center"
               dangerouslySetInnerHTML={{ __html: product.detailHtml }}
             />
+          ) : !bodyReady ? (
+            <div className="w-full space-y-6 animate-pulse" aria-busy="true">
+              {[0, 1].map((i) => (
+                <div key={i} className="w-full aspect-[4/3] rounded-md bg-[#F5F5F5]" />
+              ))}
+              <span className="sr-only">상품 상세 이미지를 불러오는 중입니다</span>
+            </div>
           ) : (
             <div className="space-y-6 text-center text-[#27397d]">
               <p className="text-base leading-relaxed">

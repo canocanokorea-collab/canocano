@@ -117,7 +117,8 @@ export default function AdminPage() {
   const [editingTracking, setEditingTracking] = useState<{ orderId: string; courier: string; trackingNumber: string } | null>(null);
 
   // Products State (Real-Time Cloudflare KV Sync)
-  const { products: productsList, updateProduct, deleteProduct } = useProducts();
+  // 어드민은 상세 본문 이미지·HTML 까지 편집하므로 전체 데이터를 받는다.
+  const { products: productsList, updateProduct, deleteProduct } = useProducts({ full: true });
   const [editingProductDetail, setEditingProductDetail] = useState<Product | null>(null);
   // 옵션값 입력 중 원문 문자열 보관 (쉼표 입력이 사라지는 문제 방지)
   const [optionValueDrafts, setOptionValueDrafts] = useState<string[]>([]);

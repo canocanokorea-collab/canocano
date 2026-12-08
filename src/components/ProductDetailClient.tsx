@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
-import { useProducts } from '@/lib/useProducts';
+import { useProduct } from '@/lib/useProducts';
 import {
   DEFAULT_SHIPPING_LEAD_TIME_TEXT,
   deliveryFeeText,
@@ -27,17 +27,90 @@ import {
 } from 'lucide-react';
 
 interface ProductDetailClientProps {
-  product: Product;
+  productId: string;
 }
 
-export default function ProductDetailClient({ product: initialProduct }: ProductDetailClientProps) {
+export default function ProductDetailClient({ productId }: ProductDetailClientProps) {
+  // 상품 1건만 받아온다(?id=36). 목록 캐시에 있으면 그 값으로 바로 그리고 상세는 뒤이어 받는다.
+  const { product, notFound, error } = useProduct(productId);
+
+  if (!product) {
+    if (notFound) return <ProductNotFound />;
+    if (error) return <ProductLoadError />;
+    return <ProductDetailSkeleton />;
+  }
+
+  return <ProductView product={product} />;
+}
+
+/** 상품 데이터가 도착하기 전 화면 (깨진 이미지 대신 회색 스켈레톤) */
+function ProductDetailSkeleton() {
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16" aria-busy="true">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start animate-pulse">
+        {/* 왼쪽: 이미지 갤러리 */}
+        <div className="lg:col-span-7 space-y-4">
+          <div className="relative aspect-[3/4] max-w-lg mx-auto w-full rounded-2xl overflow-hidden bg-[#F5F5F5] border border-brand-border" />
+          <div className="flex space-x-3 justify-center">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="w-16 h-20 sm:w-18 sm:h-24 rounded-lg bg-[#F5F5F5] shrink-0" />
+            ))}
+          </div>
+        </div>
+
+        {/* 오른쪽: 상품 정보 */}
+        <div className="lg:col-span-5 space-y-5 bg-white p-6 sm:p-8 rounded-2xl border border-brand-border">
+          <div className="h-3 w-16 rounded bg-[#F5F5F5]" />
+          <div className="h-8 w-3/4 rounded bg-[#F5F5F5]" />
+          <div className="h-9 w-40 rounded bg-[#F5F5F5]" />
+          <div className="h-16 w-full rounded-xl bg-[#F5F5F5]" />
+          <div className="h-10 w-full rounded-md bg-[#F5F5F5]" />
+          <div className="h-12 w-full rounded-none bg-[#F5F5F5]" />
+        </div>
+      </div>
+      <span className="sr-only">상품 정보를 불러오는 중입니다</span>
+    </div>
+  );
+}
+
+function ProductNotFound() {
+  return (
+    <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
+      <div className="text-4xl">📦</div>
+      <h2 className="text-xl font-bold text-[#27397d]">등록되지 않은 상품입니다</h2>
+      <p className="text-xs text-gray-500">
+        존재하지 않거나 삭제된 상품입니다. 주소를 다시 확인해 주세요.
+      </p>
+      <Link
+        href="/shop"
+        className="inline-block px-5 py-2.5 bg-[#27397d] text-[#a7f99e] rounded-xl font-bold text-xs hover:brightness-110 transition-all shadow-md"
+      >
+        쇼핑몰 상품 목록으로 이동
+      </Link>
+    </div>
+  );
+}
+
+function ProductLoadError() {
+  return (
+    <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
+      <div className="text-4xl">🛠️</div>
+      <h2 className="text-xl font-bold text-[#27397d]">상품 정보를 불러오지 못했습니다</h2>
+      <p className="text-xs text-gray-500">잠시 뒤 다시 시도해 주세요.</p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="inline-block px-5 py-2.5 bg-[#27397d] text-[#a7f99e] rounded-xl font-bold text-xs hover:brightness-110 transition-all shadow-md"
+      >
+        다시 시도
+      </button>
+    </div>
+  );
+}
+
+function ProductView({ product }: { product: Product }) {
   const router = useRouter();
   const { addToCart } = useCart();
-  const { products, isLoaded } = useProducts();
-
-  // 최신 실시간 수정 상품 정보 반영
-  const currentProduct = products.find((p) => p.id === initialProduct.id);
-  const product = currentProduct || initialProduct;
 
   // Selected Options state: { "종류": "2구", "색상": "내추럴" }
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
@@ -72,27 +145,11 @@ export default function ProductDetailClient({ product: initialProduct }: Product
   const [addedToast, setAddedToast] = useState<boolean>(false);
   const [customEngravingText, setCustomEngravingText] = useState<string>('');
 
-  // If product not found after KV lookup
-  if (isLoaded && !currentProduct && initialProduct.name === '상품 로딩 중...') {
-    return (
-      <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
-        <div className="text-4xl">📦</div>
-        <h2 className="text-xl font-bold text-[#27397d]">등록되지 않은 상품입니다</h2>
-        <p className="text-xs text-gray-500">
-          존재하지 않거나 삭제된 상품입니다. 주소를 다시 확인해 주세요.
-        </p>
-        <Link
-          href="/shop"
-          className="inline-block px-5 py-2.5 bg-[#27397d] text-[#a7f99e] rounded-xl font-bold text-xs hover:brightness-110 transition-all shadow-md"
-        >
-          쇼핑몰 상품 목록으로 이동
-        </Link>
-      </div>
-    );
-  }
-
-  // All product images array
-  const allImages = [product.mainImage, ...(product.detailImages || [])].filter(Boolean);
+  // All product images array (빈 값은 제외해 깨진 [?] 이미지가 뜨지 않게 한다)
+  const allImages = [product.mainImage, ...(product.detailImages || [])].filter(
+    (src): src is string => typeof src === 'string' && src.length > 0
+  );
+  const mainImageSrc = allImages[selectedImageIndex] || allImages[0] || '';
 
   const handleOptionChange = (optionName: string, value: string) => {
     setSelectedOptions((prev) => ({
@@ -150,15 +207,19 @@ export default function ProductDetailClient({ product: initialProduct }: Product
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         {/* Left: Images Gallery */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="relative aspect-[3/4] max-w-lg mx-auto w-full rounded-2xl overflow-hidden bg-white border border-brand-border flex items-center justify-center">
-            <Image
-              src={allImages[selectedImageIndex] || product.mainImage}
-              alt={product.name}
-              fill
-              unoptimized
-              className="object-cover"
-              priority
-            />
+          <div className="relative aspect-[3/4] max-w-lg mx-auto w-full rounded-2xl overflow-hidden bg-[#F5F5F5] border border-brand-border flex items-center justify-center">
+            {mainImageSrc ? (
+              <Image
+                src={mainImageSrc}
+                alt={product.name}
+                fill
+                unoptimized
+                className="object-cover"
+                priority
+              />
+            ) : (
+              <div className="w-full h-full bg-[#F5F5F5] animate-pulse" aria-hidden="true" />
+            )}
           </div>
 
           {/* Thumbnail Strip */}
@@ -169,7 +230,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
                   key={idx}
                   type="button"
                   onClick={() => setSelectedImageIndex(idx)}
-                  className={`relative w-16 h-20 sm:w-18 sm:h-24 rounded-lg overflow-hidden border-2 shrink-0 transition-all cursor-pointer bg-white ${
+                  className={`relative w-16 h-20 sm:w-18 sm:h-24 rounded-lg overflow-hidden border-2 shrink-0 transition-all cursor-pointer bg-[#F5F5F5] ${
                     selectedImageIndex === idx
                       ? 'border-[#27397d] ring-2 ring-[#a7f99e]'
                       : 'border-brand-border opacity-70 hover:opacity-100'
@@ -200,7 +261,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
             </div>
             <div className="flex items-baseline space-x-3 mt-3">
               <span className="font-mono text-2xl sm:text-3xl font-extrabold text-[#27397d]">
-                ₩ {product.price.toLocaleString()}
+                ₩ {(product.price || 0).toLocaleString()}
               </span>
               {product.originalPrice > product.price && (
                 <>
@@ -322,7 +383,7 @@ export default function ProductDetailClient({ product: initialProduct }: Product
               </div>
               {selectedExtra !== 0 && (
                 <p className="text-[11px] text-[#27397d]/70 text-right">
-                  기본가 ₩ {product.price.toLocaleString()} + 옵션 추가금 ₩{' '}
+                  기본가 ₩ {(product.price || 0).toLocaleString()} + 옵션 추가금 ₩{' '}
                   {selectedExtra.toLocaleString()} (1개 기준 ₩ {unitPrice.toLocaleString()})
                 </p>
               )}
@@ -384,18 +445,20 @@ export default function ProductDetailClient({ product: initialProduct }: Product
         <div className="w-full max-w-2xl mx-auto bg-white p-0 rounded-none border-0 overflow-hidden">
           {product.detailBodyImages && product.detailBodyImages.length > 0 ? (
             <div className="w-full flex flex-col items-center space-y-[38px] bg-white">
-              {product.detailBodyImages.map((img, idx) => (
-                <div key={idx} className="w-full bg-white">
-                  <img
-                    src={img}
-                    alt={`상세 설명 이미지 ${idx + 1}`}
-                    className="w-full h-auto object-contain block mx-auto rounded-none bg-white"
-                    style={{ width: '100%', maxWidth: '100%', display: 'block', backgroundColor: '#ffffff' }}
-                    loading="eager"
-                    decoding="async"
-                  />
-                </div>
-              ))}
+              {product.detailBodyImages
+                .filter((img): img is string => typeof img === 'string' && img.length > 0)
+                .map((img, idx) => (
+                  <div key={idx} className="w-full bg-white">
+                    <img
+                      src={img}
+                      alt={`상세 설명 이미지 ${idx + 1}`}
+                      className="w-full h-auto object-contain block mx-auto rounded-none bg-white"
+                      style={{ width: '100%', maxWidth: '100%', display: 'block', backgroundColor: '#ffffff' }}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                  </div>
+                ))}
               {product.detailNoticeText && (
                 <div className="w-full p-6 bg-stone-50 rounded-2xl border border-brand-border text-xs text-[#27397d]/90 whitespace-pre-line leading-relaxed text-left space-y-2 my-6">
                   <div className="font-bold text-sm text-[#27397d] flex items-center space-x-1.5">
@@ -417,8 +480,9 @@ export default function ProductDetailClient({ product: initialProduct }: Product
                 카노카노의 <strong>{product.name}</strong>은 최고급 친환경 자작나무 원목으로
                 정성껏 제작된 핸드메이드 반려동물 가구입니다.
               </p>
-              {product.detailImages &&
-                product.detailImages.map((img, idx) => (
+              {(product.detailImages || [])
+                .filter((img): img is string => typeof img === 'string' && img.length > 0)
+                .map((img, idx) => (
                   <div
                     key={idx}
                     className="relative aspect-4/3 w-full max-w-2xl mx-auto rounded-none overflow-hidden my-4"

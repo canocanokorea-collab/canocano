@@ -32,7 +32,7 @@ function ShopContent() {
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [sortBy, setSortBy] = useState<'recent' | 'price_asc' | 'price_desc'>('recent');
 
-  const { products } = useProducts();
+  const { products, isLoaded } = useProducts();
 
   // 노출 중인 상품들의 카테고리를 동적으로 구성
   const categories = useMemo(() => {
@@ -141,18 +141,22 @@ function ShopContent() {
 
       {/* Products Grid */}
       {filteredProducts.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-lg border border-brand-border">
-          <p className="text-gray-500 text-sm">해당 조건에 맞는 상품이 없습니다.</p>
-          <button
-            onClick={() => {
-              setSelectedCategory('ALL');
-              setSearch('');
-            }}
-            className="mt-4 text-xs font-semibold text-brand-blue underline"
-          >
-            필터 초기화
-          </button>
-        </div>
+        isLoaded ? (
+          <div className="text-center py-20 bg-white rounded-lg border border-brand-border">
+            <p className="text-gray-500 text-sm">해당 조건에 맞는 상품이 없습니다.</p>
+            <button
+              onClick={() => {
+                setSelectedCategory('ALL');
+                setSearch('');
+              }}
+              className="mt-4 text-xs font-semibold text-brand-blue underline"
+            >
+              필터 초기화
+            </button>
+          </div>
+        ) : (
+          <ShopGridSkeleton />
+        )
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
           {filteredProducts.map((product) => (
@@ -164,9 +168,31 @@ function ShopContent() {
   );
 }
 
+function ShopGridSkeleton() {
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6 animate-pulse" aria-busy="true">
+      {Array.from({ length: 8 }).map((_, idx) => (
+        <div key={idx} className="rounded-lg border border-brand-border/60 overflow-hidden bg-white">
+          <div className="aspect-[3/4] bg-[#F5F5F5]" />
+          <div className="p-3.5 sm:p-4 space-y-2">
+            <div className="h-3.5 w-3/4 rounded bg-[#F5F5F5]" />
+            <div className="h-4 w-1/2 rounded bg-[#F5F5F5]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function ShopPage() {
   return (
-    <Suspense fallback={<div className="text-center py-20 text-sm text-gray-400">Loading shop...</div>}>
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <ShopGridSkeleton />
+        </div>
+      }
+    >
       <ShopContent />
     </Suspense>
   );

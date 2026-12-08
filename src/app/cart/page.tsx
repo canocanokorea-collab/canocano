@@ -78,12 +78,14 @@ export default function CartPage() {
               {/* Product Image & Info */}
               <div className="flex items-center space-x-4">
                 <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-stone-100 shrink-0 border border-brand-border">
-                  <Image
-                    src={item.product.mainImage}
-                    alt={item.product.name}
-                    fill
-                    className="object-cover"
-                  />
+                  {item.product.mainImage ? (
+                    <Image
+                      src={item.product.mainImage}
+                      alt={item.product.name}
+                      fill
+                      className="object-cover"
+                    />
+                  ) : null}
                 </div>
                 <div>
                   <Link

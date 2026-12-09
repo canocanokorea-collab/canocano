@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import { useProducts } from '@/lib/useProducts';
 import { Product } from '@/types';
-import { categoryRank } from '@/lib/productOrder';
+import { categoryRank, compareRegisteredFirst } from '@/lib/productOrder';
 import { Search } from 'lucide-react';
 
 function ShopContent() {
@@ -66,7 +66,8 @@ function ShopContent() {
       }
       if (sortBy === 'price_asc') return a.price - b.price;
       if (sortBy === 'price_desc') return b.price - a.price;
-      return parseInt(b.id, 10) - parseInt(a.id, 10);
+      // 등록순: ACC 는 대표 상품(플라워 참 → 하트 → 오벌)을 먼저, 나머지는 최근 등록 순
+      return compareRegisteredFirst(a, b);
     });
   }, [products, selectedCategory, search, sortBy]);
 

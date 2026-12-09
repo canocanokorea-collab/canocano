@@ -202,6 +202,7 @@ export default function AboutPage() {
 
   const { products } = useProducts();
   const filteredItems = ARCHIVE_ITEMS.filter((item) => item.category === selectedCategory).map((item) => {
+    if (item.category !== 'accessory') return item;
     const product = products.find((p) => p.id === item.id && p.name === item.name);
     return product?.mainImage ? { ...item, image: product.mainImage } : item;
   });
@@ -318,7 +319,7 @@ export default function AboutPage() {
                     <img
                       src={item.image}
                       alt={item.name}
-                      className={`w-full h-full rounded-none ${item.category === 'furniture' ? 'object-contain p-5 bg-[#f5f5f5]' : 'object-cover'}`}
+                      className="w-full h-full object-cover rounded-none"
                     />
                   </div>
                   <div className="space-y-0.5 pt-1 text-right">

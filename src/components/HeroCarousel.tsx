@@ -25,14 +25,14 @@ const SLIDES: HeroSlide[] = [
     name: '아치 캣타워의 두 층에 앉은 고양이 두 마리',
     image: '/images/hero-cat-two.svg',
     href: '/shop',
-    layout: 'portrait-right',
+    layout: 'cover',
   },
   {
     id: 'cat-corner',
     name: '투명 해먹에 앉은 고양이와 코너 캣타워',
     image: '/images/hero-cat-corner.svg',
     href: '/shop',
-    layout: 'portrait-left',
+    layout: 'cover',
   },
   {
     id: 'cat-arch',

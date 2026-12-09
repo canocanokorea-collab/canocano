@@ -34,6 +34,13 @@ const SLIDES: HeroSlide[] = [
     href: '/shop',
     layout: 'cover',
   },
+  {
+    id: 'charms',
+    name: '카노카노 참 키링',
+    image: '/images/hero-charms.svg',
+    href: '/shop',
+    layout: 'cover',
+  },
 ];
 
 const AUTO_SLIDE_MS = 3000;

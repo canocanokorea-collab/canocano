@@ -1,13 +1,36 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { MessageSquare, CheckCircle2, AlertCircle, Package } from 'lucide-react';
-import productsData from '@/data/products.json';
+import { useProducts } from '@/lib/useProducts';
+import { categoryRank, compareRegisteredFirst, normalizeCategory } from '@/lib/productOrder';
 
 function InquiryForm() {
   const searchParams = useSearchParams();
   const initialProductName = searchParams.get('productName') || '';
+  const { products } = useProducts();
+
+  // 가구 상품을 먼저 보여주고, 현재 노출 중인 상품을 카테고리별로 묶는다.
+  const productGroups = useMemo(() => {
+    const groups = new Map<string, typeof products>();
+
+    products
+      .filter(product => product.isDisplayed !== false)
+      .forEach(product => {
+        const category = normalizeCategory(product.category);
+        const group = groups.get(category) || [];
+        group.push(product);
+        groups.set(category, group);
+      });
+
+    return Array.from(groups.entries())
+      .map(([category, group]) => ({
+        category,
+        products: [...group].sort(compareRegisteredFirst),
+      }))
+      .sort((a, b) => categoryRank(a.category) - categoryRank(b.category));
+  }, [products]);
 
   const [form, setForm] = useState({
     name: '',
@@ -162,13 +185,15 @@ function InquiryForm() {
               className="w-full px-3 py-2 text-sm border border-brand-border rounded-md text-[#27397d] bg-white focus:border-brand-blue focus:outline-none font-medium"
             >
               <option value="">-- 상품을 선택해주세요 (일반/전체 문의는 선택 안함) --</option>
-              {productsData
-                .filter(p => p.category === 'ACC')
-                .map(p => (
-                  <option key={p.id} value={p.name}>
-                    [ACC] {p.name}
-                  </option>
-                ))}
+              {productGroups.map(group => (
+                <optgroup key={group.category} label={group.category}>
+                  {group.products.map(product => (
+                    <option key={product.id} value={product.name}>
+                      [{group.category}] {product.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </div>
         )}

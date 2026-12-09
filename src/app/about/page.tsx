@@ -258,9 +258,6 @@ export default function AboutPage() {
           </h2>
         </div>
         <div className="max-w-4xl mx-auto space-y-4 pt-2">
-          <a href="https://www.instagram.com/canocano_official" target="_blank" rel="noreferrer" className="text-xs sm:text-sm font-medium text-[#27397d] hover:underline">
-            @canocano_official
-          </a>
           <div className="grid grid-cols-3 gap-1 sm:gap-2">
             {INSTAGRAM_ITEMS.map((item) => (
               <a key={item.href} href={item.href} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden">

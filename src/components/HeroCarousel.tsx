@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 type HeroSlide = {
   id: string;
@@ -132,9 +132,6 @@ export default function HeroCarousel() {
         );
       })}
 
-      <button type="button" aria-label="이전 사진" onClick={() => goTo(activeIndex - 1)} className="absolute left-3 top-1/2 z-20 -translate-y-1/2 p-2 text-white drop-shadow-md transition hover:opacity-80">
-        <ChevronLeft className="h-7 w-7" aria-hidden="true" />
-      </button>
       <button type="button" aria-label="다음 사진" onClick={() => goTo(activeIndex + 1)} className="absolute right-3 top-1/2 z-20 -translate-y-1/2 p-2 text-white drop-shadow-md transition hover:opacity-80">
         <ChevronRight className="h-7 w-7" aria-hidden="true" />
       </button>

@@ -18,7 +18,7 @@ export default function HomePage() {
             />
           </div>
 
-          {/* Hero Carousel: main image + cat tower products */}
+          {/* Hero Carousel: cat tower lifestyle photos + main image */}
           <HeroCarousel />
 
           {/* Single Action Button Below the Photo (Montserrat Font) */}

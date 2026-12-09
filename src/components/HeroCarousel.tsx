@@ -37,7 +37,7 @@ const SLIDES: HeroSlide[] = [
   {
     id: 'charms',
     name: '카노카노 참 키링',
-    image: '/images/hero-charms.svg?v=2',
+    image: '/images/hero-charms.svg?v=3',
     href: '/shop',
     layout: 'cover',
   },

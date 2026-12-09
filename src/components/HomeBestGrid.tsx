@@ -4,7 +4,7 @@ import React from "react";
 import ProductCard from "@/components/ProductCard";
 import { useProducts } from "@/lib/useProducts";
 import { Product } from "@/types";
-import { categoryRank, compareNewestFirst, normalizeCategory } from "@/lib/productOrder";
+import { categoryRank, compareRegisteredFirst, normalizeCategory } from "@/lib/productOrder";
 
 /** 메인 BEST 진열 수 */
 const BEST_LIMIT = 8;
@@ -38,7 +38,7 @@ function pickBestProducts(products: Product[]): Product[] {
     if (list) list.push(product);
     else groups.set(key, [product]);
   });
-  groups.forEach((list) => list.sort(compareNewestFirst));
+  groups.forEach((list) => list.sort(compareRegisteredFirst));
 
   const picked: Product[] = [];
   const pickedIds = new Set<string>();
@@ -58,7 +58,7 @@ function pickBestProducts(products: Product[]): Product[] {
   // 2) 남는 자리는 카테고리 순서 → 최근 등록 순으로 채운다. (리필·ACC 는 카테고리 순서상 맨 뒤)
   sellable
     .slice()
-    .sort((a, b) => categoryRank(a.category) - categoryRank(b.category) || compareNewestFirst(a, b))
+    .sort((a, b) => categoryRank(a.category) - categoryRank(b.category) || compareRegisteredFirst(a, b))
     .forEach(pick);
 
   return picked;

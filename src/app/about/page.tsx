@@ -184,6 +184,18 @@ const ARCHIVE_ITEMS: ArchiveItem[] = [
   },
 ];
 
+const INSTAGRAM_ITEMS = [
+    { image: '/images/instagram-01.svg', href: 'https://www.instagram.com/reel/DgtbpQ2TD0H/' },
+    { image: '/images/instagram-02.svg', href: 'https://www.instagram.com/p/DgoO_hGlKqa/' },
+    { image: '/images/instagram-03.svg', href: 'https://www.instagram.com/p/DgjFrm7kmd5/' },
+    { image: '/images/instagram-04.svg', href: 'https://www.instagram.com/p/Df07jaTFHu0/' },
+    { image: '/images/instagram-05.svg', href: 'https://www.instagram.com/p/Dd5Rs8ENipp/' },
+    { image: '/images/instagram-06.svg', href: 'https://www.instagram.com/p/DdqJG6qlIZi/' },
+    { image: '/images/instagram-07.svg', href: 'https://www.instagram.com/p/Ddim9bxFJ_9/' },
+    { image: '/images/instagram-08.svg', href: 'https://www.instagram.com/p/Dc4u92rjzfI/' },
+    { image: '/images/instagram-09.svg', href: 'https://www.instagram.com/p/Db97G-xlF8K/' },
+];
+
 export default function AboutPage() {
   const [selectedCategory, setSelectedCategory] = useState<'furniture' | 'accessory'>('furniture');
 
@@ -234,6 +246,27 @@ export default function AboutPage() {
                 />
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* INSTAGRAM */}
+      <div className="space-y-8 pt-10 sm:pt-28">
+        <div className="border-b border-brand-border pb-4">
+          <h2 className="font-montserrat text-2xl sm:text-3xl font-medium text-[#a7f99e] tracking-wide uppercase">
+            INSTAGRAM
+          </h2>
+        </div>
+        <div className="max-w-4xl mx-auto space-y-4 pt-2">
+          <a href="https://www.instagram.com/canocano_official" target="_blank" rel="noreferrer" className="text-xs sm:text-sm font-medium text-[#27397d] hover:underline">
+            @canocano_official
+          </a>
+          <div className="grid grid-cols-3 gap-1 sm:gap-2">
+            {INSTAGRAM_ITEMS.map((item) => (
+              <a key={item.href} href={item.href} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden">
+                <img src={item.image} alt="CANO CANO Instagram" className="w-full h-full object-cover block transition hover:opacity-90" loading="lazy" />
+              </a>
+            ))}
           </div>
         </div>
       </div>

@@ -139,7 +139,7 @@ export default function HeroCarousel() {
         );
       })}
 
-      <button type="button" aria-label="다음 사진" onClick={() => goTo(activeIndex + 1)} className="absolute right-3 top-1/2 z-20 -translate-y-1/2 p-2 text-white drop-shadow-md transition hover:opacity-80">
+      <button type="button" aria-label="다음 사진" onClick={() => goTo(activeIndex + 1)} className="absolute right-3 bottom-3 z-20 p-2 text-white drop-shadow-md transition hover:opacity-80">
         <ChevronRight className="h-7 w-7" aria-hidden="true" />
       </button>
     </div>

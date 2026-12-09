@@ -12,6 +12,7 @@ interface ProductCardProps {
 
 export default function ProductCard({ product }: ProductCardProps) {
   const isSoldOut = product.status === '품절';
+  const isAccessory = product.category === 'ACC' || product.categoryId?.includes('ACC');
   // 상품명에 '플러스(PLUS)'가 들어간 상품은 썸네일 우측 상단에 PLUS 배지를 붙인다
   const isPlus = /플러스|plus/i.test(product.name);
   const hasDiscount = product.originalPrice > product.price;
@@ -37,7 +38,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             alt={product.name}
             fill
             sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            className={`object-cover transition-transform duration-500 ${isAccessory ? 'group-hover:scale-105' : 'scale-110 group-hover:scale-115'}`}
           />
         ) : (
           <div className="absolute inset-0 bg-[#F5F5F5]" aria-hidden="true" />

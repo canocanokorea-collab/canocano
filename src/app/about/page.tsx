@@ -202,7 +202,6 @@ export default function AboutPage() {
 
   const { products } = useProducts();
   const filteredItems = ARCHIVE_ITEMS.filter((item) => item.category === selectedCategory).map((item) => {
-    if (item.category !== 'accessory') return item;
     const product = products.find((p) => p.id === item.id && p.name === item.name);
     return product?.mainImage ? { ...item, image: product.mainImage } : item;
   });
@@ -314,7 +313,7 @@ export default function AboutPage() {
               {filteredItems.map((item) => (
                 <div key={item.id} className="select-none space-y-2.5">
                   <div className={`relative w-full rounded-none overflow-hidden bg-white border border-brand-border/40 ${
-                    item.category === 'accessory' ? 'aspect-[3/4]' : 'aspect-square'
+                    'aspect-[3/4]'
                   }`}>
                     <img
                       src={item.image}

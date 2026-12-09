@@ -36,7 +36,7 @@ const SLIDES: HeroSlide[] = [
   },
 ];
 
-const AUTO_SLIDE_MS = 4500;
+const AUTO_SLIDE_MS = 3000;
 
 export default function HeroCarousel() {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -132,36 +132,12 @@ export default function HeroCarousel() {
         );
       })}
 
-      <button
-        type="button"
-        aria-label="이전 사진"
-        onClick={() => goTo(activeIndex - 1)}
-        className="absolute left-2 sm:left-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/80 p-1.5 text-[#27397d] shadow-sm backdrop-blur transition hover:bg-white"
-      >
-        <ChevronLeft size={18} />
+      <button type="button" aria-label="이전 사진" onClick={() => goTo(activeIndex - 1)} className="absolute left-3 top-1/2 z-20 -translate-y-1/2 p-2 text-white drop-shadow-md transition hover:opacity-80">
+        <ChevronLeft className="h-7 w-7" aria-hidden="true" />
       </button>
-      <button
-        type="button"
-        aria-label="다음 사진"
-        onClick={() => goTo(activeIndex + 1)}
-        className="absolute right-2 sm:right-3 top-1/2 z-20 -translate-y-1/2 rounded-full bg-white/80 p-1.5 text-[#27397d] shadow-sm backdrop-blur transition hover:bg-white"
-      >
-        <ChevronRight size={18} />
+      <button type="button" aria-label="다음 사진" onClick={() => goTo(activeIndex + 1)} className="absolute right-3 top-1/2 z-20 -translate-y-1/2 p-2 text-white drop-shadow-md transition hover:opacity-80">
+        <ChevronRight className="h-7 w-7" aria-hidden="true" />
       </button>
-      <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5" aria-label="슬라이드 선택">
-        {SLIDES.map((slide, index) => (
-          <button
-            key={slide.id}
-            type="button"
-            aria-label={`${index + 1}번 사진 보기`}
-            aria-current={index === activeIndex}
-            onClick={() => goTo(index)}
-            className={`h-1.5 rounded-full shadow-sm transition-all ${
-              index === activeIndex ? 'w-6 bg-[#27397d]' : 'w-1.5 bg-white/85 hover:bg-white'
-            }`}
-          />
-        ))}
-      </div>
     </div>
   );
 }

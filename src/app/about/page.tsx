@@ -260,7 +260,7 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto space-y-4 pt-2">
           <div className="grid grid-cols-3 gap-1 sm:gap-2">
             {INSTAGRAM_ITEMS.map((item) => (
-              <a key={item.href} href={item.href} target="_blank" rel="noreferrer" className="block aspect-square overflow-hidden">
+              <a key={item.href} href={item.href} target="_blank" rel="noreferrer" className="block aspect-[3/4] overflow-hidden">
                 <img src={item.image} alt="CANO CANO Instagram" className="w-full h-full object-cover block transition hover:opacity-90" loading="lazy" />
               </a>
             ))}
@@ -308,7 +308,7 @@ export default function AboutPage() {
               {filteredItems.map((item) => (
                 <div key={item.id} className="select-none space-y-2.5">
                   <div className={`relative w-full rounded-none overflow-hidden bg-white border border-brand-border/40 ${
-                    item.category === 'accessory' ? 'aspect-[3/4]' : 'aspect-square'
+                    item.category === 'accessory' ? 'aspect-[3/4]' : 'aspect-[3/4]'
                   }`}>
                     <img
                       src={item.image}

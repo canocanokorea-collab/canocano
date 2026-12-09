@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useProducts } from '@/lib/useProducts';
 
 interface ArchiveItem {
   id: string;
@@ -199,7 +200,12 @@ const INSTAGRAM_ITEMS = [
 export default function AboutPage() {
   const [selectedCategory, setSelectedCategory] = useState<'furniture' | 'accessory'>('furniture');
 
-  const filteredItems = ARCHIVE_ITEMS.filter((item) => item.category === selectedCategory);
+  const { products } = useProducts();
+  const filteredItems = ARCHIVE_ITEMS.filter((item) => item.category === selectedCategory).map((item) => {
+    if (item.category !== 'accessory') return item;
+    const product = products.find((p) => p.id === item.id && p.name === item.name);
+    return product?.mainImage ? { ...item, image: product.mainImage } : item;
+  });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12 sm:space-y-20">

@@ -314,7 +314,7 @@ export default function AboutPage() {
               {filteredItems.map((item) => (
                 <div key={item.id} className="select-none space-y-2.5">
                   <div className={`relative w-full rounded-none overflow-hidden bg-white border border-brand-border/40 ${
-                    item.category === 'accessory' ? 'aspect-[3/4]' : 'aspect-[3/4]'
+                    item.category === 'accessory' ? 'aspect-[3/4]' : 'aspect-square'
                   }`}>
                     <img
                       src={item.image}

@@ -318,7 +318,7 @@ export default function AboutPage() {
                     <img
                       src={item.image}
                       alt={item.name}
-                      className="w-full h-full object-cover rounded-none"
+                      className={`w-full h-full rounded-none ${item.category === 'furniture' ? 'object-contain p-5 bg-[#f5f5f5]' : 'object-cover'}`}
                     />
                   </div>
                   <div className="space-y-0.5 pt-1 text-right">

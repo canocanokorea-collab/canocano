@@ -14,37 +14,23 @@ type HeroSlide = {
 
 const SLIDES: HeroSlide[] = [
   {
-    id: 'cat-paw',
-    name: '캣타워 위 고양이가 손에 발을 얹은 모습',
-    image: '/images/hero-cat-paw.svg',
-    href: '/shop',
-    layout: 'cover',
-  },
-  {
-    id: 'cat-two',
-    name: '아치 캣타워의 두 층에 앉은 고양이 두 마리',
-    image: '/images/hero-cat-two.svg',
-    href: '/shop',
-    layout: 'cover',
-  },
-  {
-    id: 'cat-corner',
-    name: '투명 해먹에 앉은 고양이와 코너 캣타워',
-    image: '/images/hero-cat-corner.svg',
-    href: '/shop',
-    layout: 'cover',
-  },
-  {
-    id: 'cat-arch',
-    name: '아치 캣타워 선반에 앉은 고양이',
-    image: '/images/hero-cat-arch.svg',
-    href: '/shop',
-    layout: 'cover',
-  },
-  {
     id: 'main-dog',
     name: '카노카노 메인 반려동물',
     image: '/images/main_hero_dog.jpg?v=12',
+    href: '/shop',
+    layout: 'cover',
+  },
+  {
+    id: 'cat-abyssinian',
+    name: '아치 캣타워 선반에 앉은 아비시니안 고양이',
+    image: '/images/hero-cat-abyssinian.svg',
+    href: '/shop',
+    layout: 'cover',
+  },
+  {
+    id: 'cat-paw',
+    name: '캣타워 위 고양이가 손에 발을 얹은 모습',
+    image: '/images/hero-cat-paw.svg',
     href: '/shop',
     layout: 'cover',
   },

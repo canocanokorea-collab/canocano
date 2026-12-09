@@ -202,7 +202,6 @@ export default function AboutPage() {
 
   const { products } = useProducts();
   const filteredItems = ARCHIVE_ITEMS.filter((item) => item.category === selectedCategory).map((item) => {
-    if (item.category !== 'accessory') return item;
     const product = products.find((p) => p.id === item.id && p.name === item.name);
     return product?.mainImage ? { ...item, image: product.mainImage } : item;
   });

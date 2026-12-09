@@ -318,7 +318,7 @@ export default function AboutPage() {
                     <img
                       src={item.image}
                       alt={item.name}
-                      className="w-full h-full object-cover rounded-none"
+                      className={`w-full h-full object-cover rounded-none ${item.category === 'furniture' ? 'scale-110' : ''}`}
                     />
                   </div>
                   <div className="space-y-0.5 pt-1 text-right">

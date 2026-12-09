@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import HomeBestGrid from '@/components/HomeBestGrid';
+import HeroCarousel from '@/components/HeroCarousel';
 
 export default function HomePage() {
   return (
@@ -17,14 +18,8 @@ export default function HomePage() {
             />
           </div>
 
-          {/* Hero Image (Mobile: Focused Large Dog Face with Cropped Sides, Desktop: Full matching product grid width) */}
-          <div className="relative w-full rounded-md overflow-hidden h-60 xs:h-72 sm:h-auto sm:aspect-[5323/2445] mx-auto">
-            <img
-              src="/images/main_hero_dog.jpg?v=12"
-              alt="카노카노 메인 반려동물"
-              className="w-full h-full object-cover object-center block mx-auto hover:scale-102 transition-transform duration-500"
-            />
-          </div>
+          {/* Hero Carousel: main image + cat tower products */}
+          <HeroCarousel />
 
           {/* Single Action Button Below the Photo (Montserrat Font) */}
           <div className="flex items-center justify-center pt-6 sm:pt-8">

@@ -147,7 +147,7 @@ export default function Header() {
             <form onSubmit={handleSearch} className="flex items-center max-w-lg mx-auto">
               <input
                 type="text"
-                placeholder="검색어를 입력하세요 (예: 해먹, 스크레쳐, 베베블)"
+                placeholder="검색어를 입력하세요 (예: 해먹, 스크래쳐, 베베블)"
                 value={searchKeyword}
                 onChange={(e) => setSearchKeyword(e.target.value)}
                 className="flex-1 px-4 py-2 text-sm bg-stone-50 border border-brand-border rounded-l-md focus:outline-none focus:border-[#27397d]"

@@ -131,7 +131,7 @@ export default function TablePreview({
 
   const grooveCenters = holes === 1 ? [0.5] : [0.5 - 0.193, 0.5 + 0.193];
   /* 투명 상판은 원목 결이 더 비치도록, 색 상판은 색이 읽히도록 */
-  const tintOpacity = plate.id === 'clear' ? 0.13 : 0.24;
+  const tintOpacity = plate.id === 'clear' ? 0.12 : 0.26;
 
   return (
     <svg
@@ -150,11 +150,11 @@ export default function TablePreview({
           <polygon points={PLATE_POLY} />
         </clipPath>
         <linearGradient id={id('plateGloss')} x1="0.05" y1="1" x2="0.9" y2="0">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.26" />
-          <stop offset="26%" stopColor="#ffffff" stopOpacity="0.04" />
-          <stop offset="55%" stopColor="#ffffff" stopOpacity="0.15" />
-          <stop offset="78%" stopColor="#ffffff" stopOpacity="0.03" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.24" />
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
+          <stop offset="28%" stopColor="#ffffff" stopOpacity="0.03" />
+          <stop offset="56%" stopColor="#ffffff" stopOpacity="0.13" />
+          <stop offset="78%" stopColor="#ffffff" stopOpacity="0.02" />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.2" />
         </linearGradient>
         <filter id={id('plateShadow')} x="-20%" y="-40%" width="140%" height="180%">
           <feGaussianBlur stdDeviation="3" />
@@ -197,7 +197,7 @@ export default function TablePreview({
         <g clipPath={`url(#${id('plateClip')})`}>
           <polygon points={PLATE_POLY} fill={`url(#${id('plateGloss')})`} />
           {/* 가장자리 프로스트 밴드 */}
-          <polygon points={FROST_POLY} fill="none" stroke="#ffffff" strokeWidth="6" opacity="0.1" />
+          <polygon points={FROST_POLY} fill="none" stroke="#ffffff" strokeWidth="5" opacity="0.09" />
 
           {/* 얕은 원형 홈 */}
           {grooveCenters.map((cu, i) => (
@@ -205,8 +205,8 @@ export default function TablePreview({
               <polygon
                 points={circleOnPlane(cu, GROOVE_V, GROOVE_RU, GROOVE_RV)}
                 fill={plate.deep}
-                opacity="0.2"
-                transform="translate(0 3.2)"
+                opacity="0.22"
+                transform="translate(0 -2.4)"
               />
               <polygon
                 points={circleOnPlane(cu, GROOVE_V, GROOVE_RU, GROOVE_RV)}

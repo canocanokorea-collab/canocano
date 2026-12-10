@@ -307,8 +307,8 @@ function CustomBuilder() {
                         className="absolute inset-0"
                         style={{
                           backgroundImage: `url(${w.image})`,
-                          backgroundSize: '285% auto',
-                          backgroundPosition: '50% 30%',
+                          backgroundSize: '340% auto',
+                          backgroundPosition: '50% 29%',
                         }}
                       />
                       {selected && (

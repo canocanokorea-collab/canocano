@@ -24,7 +24,7 @@ const SLICE_Y = 457;
 const LEG_BOTTOM_Y = 860;
 const FLOOR_MARGIN = 44;
 /* 상판 '살짝 들어보기' 상승량 */
-const LIFT = 28;
+const LIFT = 38;
 /* PETG 상판 여백 (u: 폭, v: 깊이 비율) */
 const U0 = 0.04;
 const U1 = 0.96;
@@ -284,7 +284,9 @@ export default function TablePreview({
             <g key={`plate-magnet-${i}`}>
               <polygon points={hole} fill={plate.deep} opacity="0.14" />
               <polygon points={disc} fill={`url(#${id('magnetMetal')})`} opacity="0.92" />
-              <polygon points={disc} fill="none" stroke="#ffffff" strokeWidth="0.45" opacity="0.65" />
+              {/* 5mm 아크릴 아래에 묻힌 느낌 — 살짝 뿌옇게 덮는다 */}
+              <polygon points={disc} fill="#ffffff" opacity="0.16" />
+              <polygon points={disc} fill="none" stroke="#ffffff" strokeWidth="0.45" opacity="0.6" />
             </g>
           );
         })}

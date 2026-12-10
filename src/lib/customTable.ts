@@ -1,11 +1,13 @@
 // CUSTOM 원목 식탁 × 반투명 PETG 자석 상판 — 옵션 데이터
-// 미리보기(SVG)와 옵션 패널이 같은 값을 공유한다.
+// 미리보기(사진 위 PETG 오버레이)와 옵션 패널이 같은 값을 공유한다.
 
 export type WoodOption = {
   id: string;
   name: string;
   note: string;
-  /** 상판 상면(가장 밝은 면) */
+  /** 실제 촬영한 원목 식탁 스튜디오 컷 (public/custom) — 네 색 모두 동일 구도 */
+  image: string;
+  /** 상판 상면(가장 밝은 면) — 옵션 스와치 바탕·폴백 */
   top: string;
   /** 정면(앞쪽 모서리·다리) */
   front: string;
@@ -40,6 +42,7 @@ export const WOODS: WoodOption[] = [
     id: 'natural',
     name: '내추럴자작',
     note: '밝고 따뜻한 자작나무',
+    image: '/custom/table-natural.webp',
     top: '#F0DAB9',
     front: '#E3C49D',
     side: '#CCA67D',
@@ -52,6 +55,7 @@ export const WOODS: WoodOption[] = [
     id: 'walnut',
     name: '월넛',
     note: '깊고 차분한 다크 브라운',
+    image: '/custom/table-walnut.webp',
     top: '#7D5537',
     front: '#6A462C',
     side: '#4F3321',
@@ -61,33 +65,10 @@ export const WOODS: WoodOption[] = [
     ink: '#EBDACA',
   },
   {
-    id: 'vintage',
-    name: '빈티지옐로우',
-    note: '은은하게 바랜 머스터드',
-    top: '#E4C67F',
-    front: '#D3AF61',
-    side: '#B6944D',
-    grain: '#9B7A3A',
-    swatch: '#D8B465',
-    swatchGrain: '#B08F45',
-    ink: '#7C5E24',
-  },
-  {
-    id: 'black',
-    name: '블랙',
-    note: '도장 마감 블랙 우드',
-    top: '#3C3A37',
-    front: '#2D2B28',
-    side: '#1F1D1B',
-    grain: '#161413',
-    swatch: '#2C2A27',
-    swatchGrain: '#171514',
-    ink: '#CFC8BE',
-  },
-  {
     id: 'washed',
     name: '워싱화이트',
     note: '화이트 워시 오크',
+    image: '/custom/table-washed.webp',
     top: '#F3EFE6',
     front: '#E6E0D1',
     side: '#CFC7B5',
@@ -95,6 +76,19 @@ export const WOODS: WoodOption[] = [
     swatch: '#EFEAE0',
     swatchGrain: '#CFC7B5',
     ink: '#8E8574',
+  },
+  {
+    id: 'black',
+    name: '블랙',
+    note: '도장 마감 블랙 우드',
+    image: '/custom/table-black.webp',
+    top: '#3C3A37',
+    front: '#2D2B28',
+    side: '#1F1D1B',
+    grain: '#161413',
+    swatch: '#2C2A27',
+    swatchGrain: '#171514',
+    ink: '#CFC8BE',
   },
 ];
 
@@ -155,22 +149,23 @@ export const PLATES: PlateOption[] = [
   },
 ];
 
-export const findWood = (id: string) => WOODS.find((w) => w.id === id) ?? WOODS[3];
+export const findWood = (id: string) => WOODS.find((w) => w.id === id) ?? WOODS[0];
 export const findPlate = (id: string) => PLATES.find((p) => p.id === id) ?? PLATES[0];
 
 /* ------------------------------------------------------------------
    다리 높이 커스텀 (cm)
    - 5~35cm, 0.5cm 단위 · 소수점 허용
+   - 기본 25cm — 실제 제품 기준 높이(450×260×250mm, 상판 15mm 자작합판)
    - 미리보기(TablePreview)가 이 값을 받아 다리 길이를 다시 그린다
 ------------------------------------------------------------------ */
 
 export const LEG_HEIGHT_MIN = 5;
 export const LEG_HEIGHT_MAX = 35;
 export const LEG_HEIGHT_STEP = 0.5;
-export const LEG_HEIGHT_DEFAULT = 12;
+export const LEG_HEIGHT_DEFAULT = 25;
 
 /** 추천 프리셋 (cm) */
-export const LEG_HEIGHT_PRESETS = [8, 12, 15, 20] as const;
+export const LEG_HEIGHT_PRESETS = [15, 20, 25, 30] as const;
 
 /** 입력값을 허용 범위(5~35cm, 0.1cm 단위)로 정리한다. */
 export function normalizeLegHeight(value: number | string): number {

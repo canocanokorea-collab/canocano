@@ -462,7 +462,7 @@ function CustomBuilder() {
               <span className="font-mono text-[10px] text-[#27397d]/40 w-9 text-right">{engraving.length}/10</span>
             </div>
             <p className="text-[11px] text-[#27397d]/45">
-              비워 두면 각인 없이 제작됩니다. 입력한 이름은 상판 위와 앞면에 함께 미리 보여요.
+              비워 두면 각인 없이 제작됩니다. 입력한 이름은 상판 위에 미리 보여요.
             </p>
           </section>
 

@@ -203,7 +203,8 @@ function CustomBuilder() {
         </h2>
         <p className="text-sm text-[#27397d]/70 leading-relaxed max-w-2xl">
           원목 프레임과 반투명 PETG 상판의 색, 다리 높이를 고르면 아래 미리보기에 바로 반영됩니다. 상판은
-          자석으로 탈부착되고, 얕은 원형 홈에 집에 있는 어떤 그릇이든 올려 두면 밀리지 않습니다.
+          서로 마주 보는 8mm 자석 4점으로 탈부착되고, 지름 130mm 홈 2구에 집에 있는 어떤 그릇이든 올려 두면
+          밀리지 않습니다.
         </p>
       </div>
 
@@ -378,6 +379,9 @@ function CustomBuilder() {
               })}
             </div>
             <p className="text-[11px] text-[#27397d]/45">{plate.note}</p>
+            <p className="text-[11px] text-[#27397d]/40">
+              상판 두께 5mm · 지름 130mm 원형 홈 2구(깊이 3mm) · 모서리 8mm 자석 4점
+            </p>
           </section>
 
           {/* 03 leg height */}
@@ -637,17 +641,17 @@ function CustomBuilder() {
           {
             icon: Magnet,
             title: '자석 탈부착 상판',
-            body: '상판 네 모서리의 자석으로 고정되어, 청소할 때도 혼자서 쉽게 들어낼 수 있습니다.',
+            body: '원목 상판과 PETG 상판 네 모서리에 8mm 은색 네오디뮴 자석을 매립해, 청소할 때도 혼자서 쉽게 들어낼 수 있습니다.',
           },
           {
             icon: CircleDot,
-            title: '얕은 원형 홈',
-            body: '상판을 깊게 뚫지 않고 살짝 파서, 집에 있는 아무 그릇이나 올려도 밀리지 않습니다.',
+            title: '지름 130mm 원형 홈 2구',
+            body: '홈을 깊이 3mm로 살짝 파서, 집에 있는 아무 그릇이나 올려도 밀리지 않습니다.',
           },
           {
             icon: Layers,
-            title: '반투명 PETG',
-            body: '아래 원목의 결이 은은하게 비치는 반투명 소재로, 6가지 색 중에 고를 수 있습니다.',
+            title: '5mm 반투명 PETG',
+            body: '원목 상판(15mm)의 1/3 두께인 5mm 반투명 소재라, 아래 원목의 결이 은은하게 비칩니다. 6가지 색 중에 고를 수 있습니다.',
           },
         ].map(({ icon: Icon, title, body }) => (
           <div key={title} className="border border-brand-border bg-white p-4 space-y-2">

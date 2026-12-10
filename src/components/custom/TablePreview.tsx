@@ -62,13 +62,12 @@ function circleOnPlane(cu: number, cv: number, ru: number, rv: number, n = 72) {
 const PLATE_POLY = rectOnPlane(U0, U1, V0, V1);
 const FROST_POLY = rectOnPlane(U0 + 0.012, U1 - 0.012, V0 + 0.02, V1 - 0.02);
 
-/** 상판 두께(앞면·왼쪽면) */
-const THICK = 4.2;
-const plateEdge = (from: Pt, to: Pt) =>
-  polygon([from, to, [to[0], to[1] + THICK], [from[0], from[1] + THICK]]);
+/* PETG 상판 두께 5mm — 원목 상판 15mm의 1/3, 원근에 따라 보이는 두께가 달라진다 */
+const plateEdge = (p0: Pt, p1: Pt, t0: number, t1: number) =>
+  polygon([p0, p1, [p1[0], p1[1] + t1], [p0[0], p0[1] + t0]]);
 
-const PLATE_FRONT = plateEdge(planePoint(U0, V0), planePoint(U1, V0));
-const PLATE_LEFT = plateEdge(planePoint(U0, V1), planePoint(U0, V0));
+const PLATE_FRONT = plateEdge(planePoint(U0, V0), planePoint(U1, V0), 11, 6.5);
+const PLATE_LEFT = plateEdge(planePoint(U0, V1), planePoint(U0, V0), 5.5, 11);
 
 /* 상판 앞 모서리 각도 — 각인 기준선 */
 const FRONT_ANGLE = (Math.atan2(P_RIGHT[1] - P_NEAR[1], P_RIGHT[0] - P_NEAR[0]) * 180) / Math.PI;
@@ -81,7 +80,7 @@ const ENGRAVE_SIZE = 18; // mm
 
 /** 홈 중심 (u) · 반지름 — 2구 고정 */
 const GROOVE_V = 0.5;
-const GROOVE_RU = 0.16;
+const GROOVE_RU = 65 / 450; // 지름 130mm
 const GROOVE_RV = (GROOVE_RU * 450) / 260;
 
 /* 상판 네 모서리에 매립된 8mm 은색 네오디뮴 자석 (직경 8mm = 450×260 대비) */
@@ -179,16 +178,15 @@ export default function TablePreview({
         </g>
       )}
 
-      {/* 상판 네 모서리에 매립된 은색 자석 — 상판을 들면 그대로 드러난다 */}
+      {/* 원목 상판 네 모서리에 매립된 8mm 은색 자석 — PETG 상판 쪽 자석과 마주 붙는다 */}
       <g>
         {MAGNET_UV.map(([mu, mv], i) => {
-          const outer = circleOnPlane(mu, mv, MAGNET_R.u * 1.35, MAGNET_R.v * 1.35);
+          const hole = circleOnPlane(mu, mv, MAGNET_R.u * 1.45, MAGNET_R.v * 1.45);
           const disc = circleOnPlane(mu, mv, MAGNET_R.u, MAGNET_R.v);
           return (
-            <g key={`magnet-${i}`}>
-              {/* 자석이 박힌 자리(살짝 들어간 테두리) */}
-              <polygon points={outer} fill="#6b6155" opacity="0.28" />
-              {/* 은색 자석 본체 */}
+            <g key={`wood-magnet-${i}`}>
+              {/* 자석이 박힌 자리(살짝 들어간 홈) */}
+              <polygon points={hole} fill="#5b5246" opacity="0.3" />
               <polygon points={disc} fill={`url(#${id('magnetMetal')})`} />
               <polygon points={disc} fill="none" stroke="#7f868d" strokeWidth="0.5" opacity="0.55" />
             </g>
@@ -277,6 +275,19 @@ export default function TablePreview({
         </g>
 
         <polygon points={PLATE_POLY} fill="none" stroke="#ffffff" strokeWidth="1.2" opacity="0.38" />
+
+        {/* PETG 상판 네 모서리에 매립된 8mm 은색 자석 */}
+        {MAGNET_UV.map(([mu, mv], i) => {
+          const hole = circleOnPlane(mu, mv, MAGNET_R.u * 1.5, MAGNET_R.v * 1.5);
+          const disc = circleOnPlane(mu, mv, MAGNET_R.u, MAGNET_R.v);
+          return (
+            <g key={`plate-magnet-${i}`}>
+              <polygon points={hole} fill={plate.deep} opacity="0.14" />
+              <polygon points={disc} fill={`url(#${id('magnetMetal')})`} opacity="0.92" />
+              <polygon points={disc} fill="none" stroke="#ffffff" strokeWidth="0.45" opacity="0.65" />
+            </g>
+          );
+        })}
 
         {/* 상판 각인 — 앞 모서리와 같은 방향, 깊이만큼 눌러 눕힌다 */}
         {showName && (

@@ -16,7 +16,7 @@ const IMG_H = 914;
 const P_LEFT: [number, number] = [126.5, 285.1]; // u=0, v=1 (왼쪽 뒤)
 const P_BACK: [number, number] = [643.3, 206.6]; // u=1, v=1 (뒤)
 const P_RIGHT: [number, number] = [862.0, 291.2]; // u=1, v=0 (오른쪽 앞)
-const P_NEAR: [number, number] = [318.6, 383.4]; // u=0, v=0 (가장 가까운 앞)
+const P_NEAR: [number, number] = [315.6, 379.4]; // u=0, v=0 (가장 가까운 앞)
 
 /* 다리 높이를 반영해 세로로 늘이고 줄일 때 자르는 경계 (상판 아래) */
 const SLICE_Y = 457;
@@ -84,11 +84,13 @@ const GROOVE_V = 0.5;
 const GROOVE_RU = 0.16;
 const GROOVE_RV = (GROOVE_RU * 450) / 260;
 
-const MAGNETS: Pt[] = [
-  planePoint(0.075, 0.09),
-  planePoint(0.925, 0.09),
-  planePoint(0.075, 0.91),
-  planePoint(0.925, 0.91),
+/* 상판 네 모서리에 매립된 8mm 은색 네오디뮴 자석 (직경 8mm = 450×260 대비) */
+const MAGNET_R = { u: 4 / 450, v: 4 / 260 };
+const MAGNET_UV: [number, number][] = [
+  [0.078, 0.135],
+  [0.922, 0.135],
+  [0.078, 0.865],
+  [0.922, 0.865],
 ];
 
 export type TablePreviewProps = {
@@ -156,6 +158,12 @@ export default function TablePreview({
           <stop offset="78%" stopColor="#ffffff" stopOpacity="0.02" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0.2" />
         </linearGradient>
+        <linearGradient id={id('magnetMetal')} x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0%" stopColor="#fdfefe" />
+          <stop offset="38%" stopColor="#dfe3e7" />
+          <stop offset="62%" stopColor="#a9b0b7" />
+          <stop offset="100%" stopColor="#eef1f3" />
+        </linearGradient>
         <filter id={id('plateShadow')} x="-20%" y="-40%" width="140%" height="180%">
           <feGaussianBlur stdDeviation="3" />
         </filter>
@@ -170,6 +178,43 @@ export default function TablePreview({
           </g>
         </g>
       )}
+
+      {/* 상판 네 모서리에 매립된 은색 자석 — 상판을 들면 그대로 드러난다 */}
+      <g>
+        {MAGNET_UV.map(([mu, mv], i) => {
+          const outer = circleOnPlane(mu, mv, MAGNET_R.u * 1.35, MAGNET_R.v * 1.35);
+          const disc = circleOnPlane(mu, mv, MAGNET_R.u, MAGNET_R.v);
+          return (
+            <g key={`magnet-${i}`}>
+              {/* 자석이 박힌 자리(살짝 들어간 테두리) */}
+              <polygon points={outer} fill="#6b6155" opacity="0.28" />
+              {/* 은색 자석 본체 */}
+              <polygon points={disc} fill={`url(#${id('magnetMetal')})`} />
+              <polygon points={disc} fill="none" stroke="#7f868d" strokeWidth="0.5" opacity="0.55" />
+            </g>
+          );
+        })}
+      </g>
+
+      {/* 상판을 들어 올렸을 때: 자석과 상판을 잇는 정렬선 */}
+      <g style={{ opacity: lifted ? 1 : 0, transition: 'opacity 400ms ease', pointerEvents: 'none' }}>
+        {MAGNET_UV.map(([mu, mv], i) => {
+          const [mx, my] = planePoint(mu, mv);
+          return (
+            <line
+              key={`align-${i}`}
+              x1={mx}
+              y1={my}
+              x2={mx}
+              y2={my - LIFT}
+              stroke="#27397d"
+              strokeWidth="0.7"
+              strokeDasharray="3 3"
+              opacity="0.35"
+            />
+          );
+        })}
+      </g>
 
       {/* PETG 상판 */}
       <g
@@ -265,25 +310,6 @@ export default function TablePreview({
         )}
       </g>
 
-      {/* 상판을 들어 올렸을 때: 원목 위 자석 4점 + 정렬선 */}
-      <g style={{ opacity: lifted ? 1 : 0, transition: 'opacity 400ms ease', pointerEvents: 'none' }}>
-        {MAGNETS.map(([mx, my], i) => (
-          <g key={`magnet-${i}`}>
-            <line
-              x1={mx}
-              y1={my}
-              x2={mx}
-              y2={my - LIFT}
-              stroke="#27397d"
-              strokeWidth="0.7"
-              strokeDasharray="3 3"
-              opacity="0.35"
-            />
-            <ellipse cx={mx} cy={my} rx="6" ry="2.8" fill="#6f767e" />
-            <ellipse cx={mx - 0.9} cy={my - 0.7} rx="3" ry="1.3" fill="#e8ecef" opacity="0.9" />
-          </g>
-        ))}
-      </g>
     </svg>
   );
 }

@@ -70,7 +70,7 @@ function CustomComingSoon() {
 }
 
 function CustomBuilder() {
-  const [woodId, setWoodId] = useState('black');
+  const [woodId, setWoodId] = useState('natural');
   const [plateId, setPlateId] = useState('clear');
   /* 2구 전용 — 구성 선택 없이 2구로 고정한다. */
   const holes = 2;
@@ -211,7 +211,7 @@ function CustomBuilder() {
       <div className="grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
         {/* Preview */}
         <div className="lg:sticky lg:top-24 space-y-3">
-          <div className="relative bg-[#f5f4f0] border border-brand-border overflow-hidden">
+          <div className="relative bg-[#f0ebe4] border border-brand-border overflow-hidden">
             <TablePreview
               wood={wood}
               plate={plate}
@@ -280,7 +280,7 @@ function CustomBuilder() {
               <h3 className="text-sm font-bold text-[#27397d]">원목 프레임</h3>
               <span className="ml-auto text-[11px] text-[#27397d]/55">{wood.name}</span>
             </div>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {WOODS.map((w) => {
                 const selected = w.id === woodId;
                 return (
@@ -295,17 +295,19 @@ function CustomBuilder() {
                     }`}
                     aria-pressed={selected}
                   >
-                    <span className="relative block h-11 w-full overflow-hidden">
+                    <span
+                      className="relative block h-11 w-full overflow-hidden"
+                      style={{
+                        background: `linear-gradient(135deg, ${w.top} 0%, ${w.front} 58%, ${w.side} 100%)`,
+                      }}
+                    >
+                      {/* 실제 촬영 컷의 상판 부분을 그대로 잘라 보여 준다 */}
                       <span
                         className="absolute inset-0"
                         style={{
-                          background: `linear-gradient(135deg, ${w.top} 0%, ${w.front} 58%, ${w.side} 100%)`,
-                        }}
-                      />
-                      <span
-                        className="absolute inset-0 opacity-45"
-                        style={{
-                          backgroundImage: `repeating-linear-gradient(96deg, transparent 0 5px, ${w.grain} 5px 5.6px, transparent 5.6px 11px)`,
+                          backgroundImage: `url(${w.image})`,
+                          backgroundSize: '285% auto',
+                          backgroundPosition: '50% 30%',
                         }}
                       />
                       {selected && (
@@ -438,7 +440,7 @@ function CustomBuilder() {
               </span>
             </div>
             <p className="text-[11px] text-[#27397d]/45">
-              숫자를 바꾸면 미리보기 다리 길이가 바로 따라 바뀝니다.
+              숫자를 바꾸면 미리보기 다리 길이가 바로 따라 바뀝니다. 기본 25cm는 실제 제품 기준 높이입니다.
             </p>
           </section>
 

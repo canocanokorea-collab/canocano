@@ -25,11 +25,13 @@ const LEG_BOTTOM_Y = 860;
 const FLOOR_MARGIN = 44;
 /* 상판 '살짝 들어보기' 상승량 */
 const LIFT = 38;
-/* PETG 상판 여백 (u: 폭, v: 깊이 비율) */
-const U0 = 0.04;
-const U1 = 0.96;
-const V0 = 0.055;
-const V1 = 0.945;
+/* PETG 상판은 원목 상면(450×260mm)과 같은 크기 — 여백 없이 가장자리까지 꽉 찬다 */
+const U0 = 0;
+const U1 = 1;
+const V0 = 0;
+const V1 = 1;
+/* 상판 두께 5mm — 원목 상면(15mm) 위에 얹혔을 때 화면에서 떠오르는 높이 */
+const PLATE_RISE = 8;
 /* 기본 다리 높이(cm) — 실제 제품 기준 */
 const LEG_REF_CM = 25;
 
@@ -46,28 +48,58 @@ function planePoint(u: number, v: number): Pt {
 
 const fmt = (p: Pt) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
 const polygon = (pts: Pt[]) => pts.map(fmt).join(' ');
-const rectOnPlane = (u0: number, u1: number, v0: number, v1: number) =>
-  polygon([planePoint(u0, v0), planePoint(u1, v0), planePoint(u1, v1), planePoint(u0, v1)]);
 
 /** 상판 위의 원(홈)을 퍼스펙티브에 맞춰 폴리곤으로 그린다 */
-function circleOnPlane(cu: number, cv: number, ru: number, rv: number, n = 72) {
+function circleOn(cu: number, cv: number, ru: number, rv: number, n: number, pf: (u: number, v: number) => Pt) {
   const pts: Pt[] = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
-    pts.push(planePoint(cu + Math.cos(a) * ru, cv + Math.sin(a) * rv));
+    pts.push(pf(cu + Math.cos(a) * ru, cv + Math.sin(a) * rv));
   }
   return polygon(pts);
 }
 
-const PLATE_POLY = rectOnPlane(U0, U1, V0, V1);
-const FROST_POLY = rectOnPlane(U0 + 0.012, U1 - 0.012, V0 + 0.02, V1 - 0.02);
+/** 원목 상면 위(자석 홈 자리) */
+const circleOnPlane = (cu: number, cv: number, ru: number, rv: number, n = 72) =>
+  circleOn(cu, cv, ru, rv, n, planePoint);
+/** 상판 위 (5mm 올린 면) */
+const circleOnPlate = (cu: number, cv: number, ru: number, rv: number, n = 72) =>
+  circleOn(cu, cv, ru, rv, n, platePoint);
 
-/* PETG 상판 두께 5mm — 원목 상판 15mm의 1/3, 원근에 따라 보이는 두께가 달라진다 */
-const plateEdge = (p0: Pt, p1: Pt, t0: number, t1: number) =>
-  polygon([p0, p1, [p1[0], p1[1] + t1], [p0[0], p0[1] + t0]]);
+/* 상판은 원목 상면 위에 5mm 두께로 얹히므로, 상면 좌표를 두께만큼 위로 올려 그린다 */
+function platePoint(u: number, v: number): Pt {
+  const [x, y] = planePoint(u, v);
+  return [x, y - PLATE_RISE];
+}
 
-const PLATE_FRONT = plateEdge(planePoint(U0, V0), planePoint(U1, V0), 11, 6.5);
-const PLATE_LEFT = plateEdge(planePoint(U0, V1), planePoint(U0, V0), 5.5, 11);
+const PLATE_POLY = polygon([platePoint(U0, V0), platePoint(U1, V0), platePoint(U1, V1), platePoint(U0, V1)]);
+/* 원목 상면 실루엣 — 상판을 내려놓았을 때 이 밖으로 삐져나가지 않게 자르는 기준 */
+const WOOD_TOP_POLY = polygon([
+  planePoint(U0, V0),
+  planePoint(U1, V0),
+  planePoint(U1, V1),
+  planePoint(U0, V1),
+]);
+const FROST_POLY = polygon([
+  platePoint(U0 + 0.012, V0 + 0.02),
+  platePoint(U1 - 0.012, V0 + 0.02),
+  platePoint(U1 - 0.012, V1 - 0.02),
+  platePoint(U0 + 0.012, V1 - 0.02),
+]);
+
+/* 5mm 측면 — 위는 올린 상판 모서리, 아래는 원목 상면 모서리에 딱 닿는다 */
+const PLATE_FRONT = polygon([
+  platePoint(U0, V0),
+  platePoint(U1, V0),
+  planePoint(U1, V0),
+  planePoint(U0, V0),
+]);
+const PLATE_LEFT = polygon([
+  platePoint(U0, V1),
+  platePoint(U0, V0),
+  planePoint(U0, V0),
+  planePoint(U0, V1),
+]);
 
 /* 상판 앞 모서리 각도 — 각인 기준선 */
 const FRONT_ANGLE = (Math.atan2(P_RIGHT[1] - P_NEAR[1], P_RIGHT[0] - P_NEAR[0]) * 180) / Math.PI;
@@ -75,7 +107,7 @@ const FRONT_ANGLE = (Math.atan2(P_RIGHT[1] - P_NEAR[1], P_RIGHT[0] - P_NEAR[0]) 
 const PX_PER_MM_X = 1.223;
 const PX_PER_MM_Y = 0.836;
 
-const ENGRAVE_PT = planePoint(0.5, 0.15);
+const ENGRAVE_PT = platePoint(0.5, 0.15);
 const ENGRAVE_SIZE = 18; // mm
 
 /** 홈 중심 (u) · 반지름 — 2구 고정 */
@@ -85,11 +117,12 @@ const GROOVE_RV = (GROOVE_RU * 450) / 260;
 
 /* 상판 네 모서리에 매립된 8mm 은색 네오디뮴 자석 (직경 8mm = 450×260 대비) */
 const MAGNET_R = { u: 4 / 450, v: 4 / 260 };
+/* 상판이 원목 상면과 같은 크기가 되어, 자석은 가장자리에서 22mm 들어온 모서리에 둔다 */
 const MAGNET_UV: [number, number][] = [
-  [0.078, 0.135],
-  [0.922, 0.135],
-  [0.078, 0.865],
-  [0.922, 0.865],
+  [22 / 450, 22 / 260],
+  [1 - 22 / 450, 22 / 260],
+  [22 / 450, 1 - 22 / 260],
+  [1 - 22 / 450, 1 - 22 / 260],
 ];
 
 export type TablePreviewProps = {
@@ -150,6 +183,10 @@ export default function TablePreview({
         <clipPath id={id('plateClip')}>
           <polygon points={PLATE_POLY} />
         </clipPath>
+        {/* 상판을 내려놓았을 때는 원목 상면 실루엣 밖으로 삐져나오지 않게 자른다 */}
+        <clipPath id={id('plateSeatClip')}>
+          <polygon points={WOOD_TOP_POLY} />
+        </clipPath>
         <linearGradient id={id('plateGloss')} x1="0.05" y1="1" x2="0.9" y2="0">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.22" />
           <stop offset="28%" stopColor="#ffffff" stopOpacity="0.03" />
@@ -178,8 +215,8 @@ export default function TablePreview({
         </g>
       )}
 
-      {/* 원목 상판 네 모서리에 매립된 8mm 은색 자석 — PETG 상판 쪽 자석과 마주 붙는다 */}
-      <g>
+      {/* 원목 상판 네 모서리에 매립된 8mm 은색 자석 — 상판을 들었을 때만 보인다(붙어 있을 때는 상판이 덮는다) */}
+      <g style={{ opacity: lifted ? 1 : 0, transition: 'opacity 400ms ease', pointerEvents: 'none' }}>
         {MAGNET_UV.map(([mu, mv], i) => {
           const hole = circleOnPlane(mu, mv, MAGNET_R.u * 1.45, MAGNET_R.v * 1.45);
           const disc = circleOnPlane(mu, mv, MAGNET_R.u, MAGNET_R.v);
@@ -220,14 +257,15 @@ export default function TablePreview({
           transform: lifted ? `translateY(${-LIFT}px)` : 'translateY(0px)',
           transition: 'transform 520ms cubic-bezier(.22,.68,.28,1)',
         }}
+        clipPath={lifted ? undefined : `url(#${id('plateSeatClip')})`}
       >
-        {/* 상판이 내려앉는 그림자 */}
+        {/* 상판을 들었을 때만 바닥에 지는 그림자 */}
         <polygon
           points={PLATE_POLY}
           fill="#2b2118"
-          opacity="0.13"
+          opacity={lifted ? 0.13 : 0}
           filter={`url(#${id('plateShadow')})`}
-          transform={lifted ? 'translate(4 16)' : 'translate(3 8)'}
+          transform={lifted ? 'translate(4 16)' : 'translate(0 4)'}
         />
 
         {/* 두께 */}
@@ -246,25 +284,25 @@ export default function TablePreview({
           {grooveCenters.map((cu, i) => (
             <g key={`groove-${i}`}>
               <polygon
-                points={circleOnPlane(cu, GROOVE_V, GROOVE_RU, GROOVE_RV)}
+                points={circleOnPlate(cu, GROOVE_V, GROOVE_RU, GROOVE_RV)}
                 fill={plate.deep}
                 opacity="0.22"
                 transform="translate(0 -2.4)"
               />
               <polygon
-                points={circleOnPlane(cu, GROOVE_V, GROOVE_RU, GROOVE_RV)}
+                points={circleOnPlate(cu, GROOVE_V, GROOVE_RU, GROOVE_RV)}
                 fill="none"
                 stroke={plate.deep}
                 strokeWidth="1.1"
                 opacity="0.38"
               />
               <polygon
-                points={circleOnPlane(cu, GROOVE_V + 0.008, GROOVE_RU * 0.94, GROOVE_RV * 0.94)}
+                points={circleOnPlate(cu, GROOVE_V + 0.008, GROOVE_RU * 0.94, GROOVE_RV * 0.94)}
                 fill="#ffffff"
                 opacity="0.05"
               />
               <polygon
-                points={circleOnPlane(cu, GROOVE_V + 0.008, GROOVE_RU * 0.94, GROOVE_RV * 0.94)}
+                points={circleOnPlate(cu, GROOVE_V + 0.008, GROOVE_RU * 0.94, GROOVE_RV * 0.94)}
                 fill="none"
                 stroke={plate.light}
                 strokeWidth="0.9"
@@ -278,8 +316,8 @@ export default function TablePreview({
 
         {/* PETG 상판 네 모서리에 매립된 8mm 은색 자석 */}
         {MAGNET_UV.map(([mu, mv], i) => {
-          const hole = circleOnPlane(mu, mv, MAGNET_R.u * 1.5, MAGNET_R.v * 1.5);
-          const disc = circleOnPlane(mu, mv, MAGNET_R.u, MAGNET_R.v);
+          const hole = circleOnPlate(mu, mv, MAGNET_R.u * 1.5, MAGNET_R.v * 1.5);
+          const disc = circleOnPlate(mu, mv, MAGNET_R.u, MAGNET_R.v);
           return (
             <g key={`plate-magnet-${i}`}>
               <polygon points={hole} fill={plate.deep} opacity="0.14" />

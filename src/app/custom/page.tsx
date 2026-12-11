@@ -209,10 +209,11 @@ function CustomBuilder() {
       </div>
 
       {/* Builder */}
-      <div className="grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
-        {/* Preview */}
-        <div className="lg:sticky lg:top-24 space-y-3">
-          <div className="relative bg-[#f0ebe4] border border-brand-border overflow-hidden">
+      {/* 모바일에서는 한 칸 흐름(블록)으로 두어야 미리보기가 옵션을 따라 고정된다. */}
+      <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+        {/* Preview — 헤더(h-20) 바로 아래에 붙어 옵션을 고르는 동안 따라온다 */}
+        <div className="sticky top-20 z-30 space-y-3 bg-[#fcfbf9] pb-2 lg:top-24 lg:pb-0">
+          <div className="relative h-[250px] overflow-hidden border border-brand-border bg-[#ebe6e6] sm:h-[300px] lg:h-auto">
             <TablePreview
               wood={wood}
               plate={plate}
@@ -220,7 +221,7 @@ function CustomBuilder() {
               engraving={engraving}
               legHeightCm={legHeight}
               lifted={lifted}
-              className="w-full h-auto block"
+              className="block w-full h-full lg:h-auto"
             />
 
             <div className="absolute top-4 left-4 font-mono text-[10px] tracking-[0.2em] text-[#27397d]/45 uppercase">
@@ -234,7 +235,7 @@ function CustomBuilder() {
               </div>
             )}
 
-            <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="absolute inset-x-4 bottom-3 flex flex-wrap items-center gap-x-2 gap-y-1 sm:bottom-4">
               <span className="text-[11px] font-semibold text-[#27397d]">{wood.name}</span>
               <span className="text-[#27397d]/30">/</span>
               <span className="text-[11px] font-semibold text-[#27397d]">{plate.name} 상판</span>

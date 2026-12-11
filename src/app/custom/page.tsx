@@ -223,33 +223,6 @@ function CustomBuilder() {
               lifted={lifted}
               className="block w-full h-full lg:h-auto"
             />
-
-            <div className="absolute top-4 left-4 font-mono text-[10px] tracking-[0.2em] text-[#27397d]/45 uppercase">
-              3/4 view
-            </div>
-
-            {lifted && (
-              <div className="absolute top-4 right-4 flex items-center gap-1.5 bg-[#a7f99e] text-[#27397d] px-2.5 py-1">
-                <Magnet className="w-3 h-3" strokeWidth={2.2} />
-                <span className="text-[10px] font-bold tracking-wide">상판 분리 · 자석 4점</span>
-              </div>
-            )}
-
-            <div className="absolute inset-x-4 bottom-3 flex flex-wrap items-center gap-x-2 gap-y-1 sm:bottom-4">
-              <span className="text-[11px] font-semibold text-[#27397d]">{wood.name}</span>
-              <span className="text-[#27397d]/30">/</span>
-              <span className="text-[11px] font-semibold text-[#27397d]">{plate.name} 상판</span>
-              <span className="text-[#27397d]/30">/</span>
-              <span className="text-[11px] font-semibold text-[#27397d]">{holes}구</span>
-              <span className="text-[#27397d]/30">/</span>
-              <span className="text-[11px] font-semibold text-[#27397d]">높이 {formatLegHeight(legHeight)}cm</span>
-              {engraving.trim() && (
-                <>
-                  <span className="text-[#27397d]/30">/</span>
-                  <span className="text-[11px] font-semibold text-[#27397d]">“{engraving.trim()}”</span>
-                </>
-              )}
-            </div>
           </div>
 
           <div className="flex items-center justify-between gap-3">
